@@ -5,12 +5,14 @@ import useActivityEvents from '../../hooks/useActivityEvents';
 import api from '../../api/client';
 import { getGrade, formatVibe } from '../../utils/scoring';
 import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import { normalizeCredit, normalizeCredits, normalizeStudios, splitCredits } from '../../utils/credits';
 import FilmInfo from './components/FilmInfo/FilmInfo';
 import FilmActions from './components/FilmActions/FilmActions';
 import RatingSection from './components/RatingSection/RatingSection';
 import CommentsSection from './components/CommentsSection/CommentsSection';
 import ReviewsSection from './components/ReviewsSection/ReviewsSection';
 import UsersList from './components/UsersList/UsersList';
+import Credits from './components/Credits/Credits';
 import useFilmData from './hooks/useFilmData';
 import RatingDetailsModal from '../../components/RatingDetailsModal/RatingDetailsModal';
 import './FilmPage.css';
@@ -222,7 +224,14 @@ function FilmPage() {
   const hasBackdrop = Boolean(film.backdrop || film.poster);
   const backdropUrl = film.backdrop ? getPosterUrl(film.backdrop) : posterUrl;
   const genres = film.genres || [];
-  const actors = film.actors || [];
+  // Старые фильмы приходят со строками в director/actors, новые — с объектами
+  // credits. normalizeCredit приводит оба варианта к { id, name }. В сайдбаре
+  // держим пять актёров, как в легаси-поле actors, но берём их из credits,
+  // чтобы у имён был id для перехода на /person/:id.
+  const { cast: creditCast, crew: creditCrew } = splitCredits(film.credits);
+  const director = creditCrew.find(person => person.job === 'Director') || normalizeCredit(film.director);
+  const actorCredits = creditCast.length > 0 ? creditCast.slice(0, 5) : normalizeCredits(film.actors);
+  const studios = normalizeStudios(film.studios);
 
   return (
     <div className="film-page">
@@ -269,6 +278,8 @@ function FilmPage() {
             onShowUsers={() => setShowUsersModal(true)}
             onOpenRatingDetails={openRatingDetails}
           />
+
+          <Credits film={film} />
 
           {film.trailer && (
             <section className="film-trailer">
@@ -329,20 +340,54 @@ function FilmPage() {
                   <dd>{film.year}</dd>
                 </div>
               )}
-              {film.director && (
+              {director && director.name && (
                 <div>
                   <dt>Режиссёр</dt>
-                  <dd>{film.director}</dd>
+                  <dd>
+                    {director.id
+                      ? <Link className="side-link" to={`/person/${director.id}`}>{director.name}</Link>
+                      : director.name}
+                  </dd>
                 </div>
               )}
-              {actors.length > 0 && (
+              {actorCredits.length > 0 && (
                 <div>
                   <dt>В ролях</dt>
-                  <dd>{actors.join(', ')}</dd>
+                  <dd>
+                    {actorCredits.map((actor, index) => (
+                      <React.Fragment key={`${actor.id || actor.name}-${index}`}>
+                        {index > 0 && ', '}
+                        {actor.id
+                          ? <Link className="side-link" to={`/person/${actor.id}`}>{actor.name}</Link>
+                          : actor.name}
+                      </React.Fragment>
+                    ))}
+                  </dd>
                 </div>
               )}
             </dl>
           </div>
+
+          {studios.length > 0 && (
+            <div className="side-block">
+              <h3 className="sec-title">Студии</h3>
+              <div className="side-chips">
+                {studios.map((studio, index) => (
+                  studio.id ? (
+                    <Link
+                      className="chip chip--link"
+                      to={`/studio/${studio.id}`}
+                      key={`${studio.id}-${index}`}
+                    >
+                      {studio.name}
+                    </Link>
+                  ) : (
+                    <span className="chip" key={`${studio.name}-${index}`}>{studio.name}</span>
+                  )
+                ))}
+              </div>
+            </div>
+          )}
         </aside>
       </main>
 

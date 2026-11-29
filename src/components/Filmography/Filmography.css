@@ -1,0 +1,130 @@
+/* ============================================================
+   FILMOGRAPHY — общая сетка карточек для персоны и студии
+   ============================================================ */
+
+.filmography {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.filmography-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.filmography-count {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: var(--ink-faint);
+}
+
+.filmography-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 26px 18px;
+}
+
+.filmography-card {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.filmography-poster {
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.filmography-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.filmography-title {
+  margin: 10px 0 0;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.filmography-meta {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--ink-faint);
+}
+
+.filmography-card:hover .filmography-title,
+.filmography-card:focus-visible .filmography-title {
+  color: var(--azure-bright);
+}
+
+.filmography-note {
+  margin: 0 0 18px;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  color: var(--ink-faint);
+}
+
+.filmography-note--error {
+  color: var(--pink);
+}
+
+.filmography-note--error p {
+  margin: 0 0 12px;
+}
+
+.filmography-more {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 9px 16px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.filmography-more:hover:not(:disabled),
+.filmography-more:focus-visible {
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+
+.filmography-more:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+@media (max-width: 520px) {
+  .filmography {
+    margin-top: 28px;
+    padding-top: 22px;
+  }
+
+  .filmography-grid {
+    grid-template-columns: repeat(auto-fill, minmax(124px, 1fr));
+    gap: 22px 14px;
+  }
+}

@@ -2,6 +2,40 @@
 
 **Дата и время среза: 14.11.2026 (Europe/Moscow, UTC+03:00)**
 
+## B-FILM — персона, студия и титры на странице фильма
+
+**Дата: 29.11.2026.**
+
+### Смысл
+
+Бэкенд P4 отдаёт персон и студий по `tmdbId` из денормализованных титров, а
+`personId`/`studioId` остаются `null` до P8. Фронтенд не должен ждать P8:
+ссылки строятся по `personId || tmdbPersonId`, поэтому работают уже сейчас и
+не сломаются, когда справочники заполнятся.
+
+### Что изменено
+
+- `src/utils/credits.js` — `normalizeCredit` принимает и строку (старые фильмы),
+  и объект титра; `splitCredits`, группировка crew по department, русские
+  подписи отделов и должностей, `normalizeStudio`.
+- `src/pages/FilmPage/components/Credits/` — секции «В ролях» (по `order`,
+  горизонтальная лента со своим скроллом) и «Съёмочная группа» (по отделам).
+  Без `credits` секции не рендерятся — старый фильм выглядит как раньше.
+- `src/components/PersonAvatar/`, `src/components/Filmography/`,
+  `src/components/PageState/` — аватар через `getPosterUrl(path, 'w185')`,
+  общая сетка фильмографии и состояния загрузки/ошибки/пустоты.
+- `src/pages/PersonPage/`, `src/pages/StudioPage/` — страницы по контракту
+  `/api/persons/:id` и `/api/studios/:id` (+ `/films`).
+- `src/App.js` — эти две страницы подключены через `React.lazy` + `Suspense`;
+  остальные 14 остаются эагерными, чтобы не менять существующую загрузку.
+- `src/pages/FilmPage/FilmPage.jsx` и `FilmInfo.jsx` — director/actors идут
+  через нормализатор, имена ведут на `/person/:id`, добавлен блок «Студии».
+
+### Проверка
+
+`npm run build` — «Compiled successfully», без предупреждений; старый фильм
+(строки без `credits`) рендерится прежней разметкой.
+
 ## 4.13.0 — постер в карточке: дело было в CORS, а не в рендере
 
 **Дата: 14.11.2026.**

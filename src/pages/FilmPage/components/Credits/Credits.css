@@ -1,0 +1,156 @@
+/* ============================================================
+   CREDITS — «В ролях» и «Съёмочная группа»
+   ============================================================ */
+
+.film-credits {
+  margin-top: 44px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-faint);
+  min-width: 0;
+}
+
+.credits-block + .credits-block {
+  margin-top: 34px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.credits-title {
+  margin: 0 0 16px;
+}
+
+/* Горизонтальная лента каста: скроллится сама, страницу не растягивает. */
+.cast-strip {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 118px;
+  gap: 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 6px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+.cast-strip::-webkit-scrollbar {
+  height: 6px;
+}
+
+.cast-strip::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: var(--r-xs);
+}
+
+.cast-card {
+  display: block;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cast-name {
+  display: -webkit-box;
+  margin-top: 10px;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.cast-role {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cast-card:hover .cast-name,
+.cast-card:focus-visible .cast-name {
+  color: var(--azure-bright);
+}
+
+.crew-group + .crew-group {
+  margin-top: 20px;
+}
+
+.crew-dept {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.crew-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px 20px;
+}
+
+.crew-person {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.crew-text {
+  min-width: 0;
+}
+
+.crew-name {
+  display: block;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink);
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+a.crew-name:hover,
+a.crew-name:focus-visible {
+  color: var(--azure-bright);
+}
+
+.crew-job {
+  display: block;
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  color: var(--ink-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 620px) {
+  .cast-strip {
+    grid-auto-columns: 104px;
+  }
+}
+
+@media (max-width: 520px) {
+  .film-credits {
+    margin-top: 36px;
+  }
+
+  .crew-list {
+    grid-template-columns: 1fr;
+  }
+}

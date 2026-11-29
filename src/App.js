@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react'; 
+import React, { useState, useCallback, Suspense, lazy } from 'react'; 
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import NotificationContext from './context/NotificationContext';
 import NotificationModal from './components/NotificationModal/NotificationModal';
@@ -18,6 +18,12 @@ import ContactPage from './pages/ContactPage/ContactPage';
 import CatalogPage from './pages/CatalogPage/CatalogPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
+
+// DECISION: lazy только для новых страниц (Person/Studio); перевод остальных
+// 14 страниц на lazy — отдельная задача (bundle budget), а не побочный эффект
+// B-FILM. Смешанный режим намеренный: не менять загрузку ради загрузки.
+const PersonPage = lazy(() => import('./pages/PersonPage/PersonPage'));
+const StudioPage = lazy(() => import('./pages/StudioPage/StudioPage'));
 
 function App() {
   const [notification, setNotification] = useState({ isOpen: false, title: '', message: '', type: 'success' });
@@ -57,6 +63,22 @@ function App() {
             <Route path="/privacy" element={<PrivacyPage />} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/user/:id" element={<UserProfilePage />} />
+            <Route
+              path="/person/:id"
+              element={(
+                <Suspense fallback={<div className="loading">Загрузка...</div>}>
+                  <PersonPage />
+                </Suspense>
+              )}
+            />
+            <Route
+              path="/studio/:id"
+              element={(
+                <Suspense fallback={<div className="loading">Загрузка...</div>}>
+                  <StudioPage />
+                </Suspense>
+              )}
+            />
           </Route>
           <Route path="/admin" element={<AdminPanel />} />
           <Route element={<AuthLayout />}>

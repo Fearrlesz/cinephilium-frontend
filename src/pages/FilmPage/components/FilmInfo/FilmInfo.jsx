@@ -1,4 +1,5 @@
 import React from 'react';
+import { normalizeCredit } from '../../../../utils/credits';
 import './FilmInfo.css';
 
 /**
@@ -7,7 +8,10 @@ import './FilmInfo.css';
  */
 function FilmInfo({ film, children }) {
   const genres = film.genres || [];
-  const meta = [film.year, film.director, genres.join(', ')]
+  // director бывает строкой (старые фильмы) и объектом (B-FILM credits).
+  // Без нормализации объект попал бы в meta как "[object Object]".
+  const director = normalizeCredit(film.director);
+  const meta = [film.year, director?.name, genres.join(', ')]
     .filter(Boolean)
     .join('· ');
 
