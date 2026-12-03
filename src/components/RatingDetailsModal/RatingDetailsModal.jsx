@@ -1,8 +1,10 @@
 import React from 'react';
+import useModal from '../../hooks/useModal';
 import { CRITERIA_CONFIG, GENRE_LABELS } from '../../utils/constants';
 import { formatVibe } from '../../utils/scoring';
 
 function RatingDetailsModal({ rating, onClose }) {
+  const modalRef = useModal(onClose, Boolean(rating));
   if (!rating) return null;
 
   const isVibeOnly = rating.completeness === 'vibe';
@@ -23,11 +25,18 @@ function RatingDetailsModal({ rating, onClose }) {
 
   return (
     <div className="modal-overlay" onClick={onClose}>
-      <div className="modal-content" onClick={event => event.stopPropagation()}>
+      <div
+        className="modal-content"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ratingDetailsTitle"
+        onClick={event => event.stopPropagation()}
+      >
         <button className="modal-close" onClick={onClose} aria-label="Закрыть">×</button>
 
         <div className="modal-header">
-          <h2>{rating.film?.title || rating.filmId?.title || 'Фильм'}</h2>
+          <h2 id="ratingDetailsTitle">{rating.film?.title || rating.filmId?.title || 'Фильм'}</h2>
 
           <div className="modal-scores">
             <div className="modal-score-item">

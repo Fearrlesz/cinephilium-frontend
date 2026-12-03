@@ -175,6 +175,7 @@ function CommentsSection({
   onAddComment,
   onLikeComment,
   onRate,
+  error = '',
   targetType = 'film',
   targetId = null
 }) {
@@ -529,6 +530,7 @@ function CommentsSection({
       )}
 
       {commentError && <p className="c-error" role="alert">{commentError}</p>}
+      {error && <p className="c-error" role="alert">{error}</p>}
 
       <ul className="clist">
         {comments.map(comment => {

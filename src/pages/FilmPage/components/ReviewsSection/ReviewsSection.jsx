@@ -104,6 +104,7 @@ function ReviewsSection({
   onAddReview,
   onLikeReview,
   onRatingSaved,
+  error = '',
   showNotification
 }) {
   const [showReviewForm, setShowReviewForm] = useState(false);
@@ -246,6 +247,8 @@ function ReviewsSection({
         )}
       </div>
 
+      {error && <p className="review-error" role="alert">{error}</p>}
+
       {loginGate}
       {fullRatingGate}
       {fullRatingNotice}
@@ -316,7 +319,7 @@ function ReviewsSection({
       )}
 
       <div className="rev-list">
-        {reviews.length === 0 && (
+        {reviews.length === 0 && !error && (
           <p className="empty-line">Пока нет рецензий. Будьте первым.</p>
         )}
 

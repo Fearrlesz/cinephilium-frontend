@@ -15,7 +15,40 @@ import UsersList from './components/UsersList/UsersList';
 import Credits from './components/Credits/Credits';
 import useFilmData from './hooks/useFilmData';
 import RatingDetailsModal from '../../components/RatingDetailsModal/RatingDetailsModal';
+import useModal from '../../hooks/useModal';
 import './FilmPage.css';
+
+function FilmPageSkeleton() {
+  return (
+    <div className="film-page film-page--skeleton" aria-busy="true" aria-label="Загрузка фильма">
+      <section className="film-hero">
+        <div className="film-hero-in">
+          <div className="film-poster-col">
+            <div className="film-skel film-skel--poster" />
+          </div>
+          <div className="film-skel-info">
+            <div className="film-skel film-skel--kicker" />
+            <div className="film-skel film-skel--title" />
+            <div className="film-skel film-skel--meta" />
+            <div className="film-skel film-skel--actions" />
+          </div>
+        </div>
+      </section>
+
+      <main className="film-layout">
+        <div className="film-main">
+          <div className="film-skel film-skel--block" />
+          <div className="film-skel film-skel--block" />
+          <div className="film-skel film-skel--block" />
+        </div>
+        <aside className="film-side">
+          <div className="film-skel film-skel--side" />
+          <div className="film-skel film-skel--side" />
+        </aside>
+      </main>
+    </div>
+  );
+}
 
 function FilmPage() {
   const { id } = useParams();
@@ -24,10 +57,12 @@ function FilmPage() {
   const { addEvent } = useActivityEvents();
   const [selectedRating, setSelectedRating] = useState(null);
   const [showUsersModal, setShowUsersModal] = useState(false);
+  const usersModalRef = useModal(() => setShowUsersModal(false), showUsersModal);
 
   const {
     film,
     loading,
+    errors,
     userRating,
     setUserRating,
     filmUsers,
@@ -217,7 +252,17 @@ function FilmPage() {
     }
   };
 
-  if (loading) return <div className="loading">Загрузка...</div>;
+  if (loading) return <FilmPageSkeleton />;
+  if (errors.film && !film) {
+    return (
+      <div className="film-page film-load-state">
+        <p className="film-load-error" role="alert">{errors.film}</p>
+        <button type="button" className="btn-ghost" onClick={() => loadFilm()}>
+          Повторить
+        </button>
+      </div>
+    );
+  }
   if (!film) return <div className="error">Фильм не найден</div>;
 
   const posterUrl = getPosterUrl(film.poster);
@@ -275,6 +320,7 @@ function FilmPage() {
           <UsersList
             filmUsers={filmUsers}
             usersLoading={false}
+            error={errors.filmUsers}
             onShowUsers={() => setShowUsersModal(true)}
             onOpenRatingDetails={openRatingDetails}
           />
@@ -297,6 +343,7 @@ function FilmPage() {
             reviewsPagination={reviewsPagination}
             loadingMore={loadingMore.reviews}
             onLoadMoreReviews={loadMoreReviews}
+            error={errors.reviews}
             currentUser={currentUser}
             film={film}
             userRating={userRating}
@@ -311,6 +358,7 @@ function FilmPage() {
             commentsPagination={commentsPagination}
             loadingMore={loadingMore.comments}
             onLoadMoreComments={loadMoreComments}
+            error={errors.comments}
             currentUser={currentUser}
             film={film}
             onAddComment={addComment}
@@ -393,10 +441,18 @@ function FilmPage() {
 
       {showUsersModal && (
         <div className="modal-overlay" onClick={() => setShowUsersModal(false)}>
-          <div className="modal-content users-modal" onClick={e => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowUsersModal(false)}>×</button>
+          <div
+            className="modal-content users-modal"
+            ref={usersModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="filmUsersTitle"
+            tabIndex={-1}
+            onClick={e => e.stopPropagation()}
+          >
+            <button type="button" className="modal-close" onClick={() => setShowUsersModal(false)} aria-label="Закрыть">×</button>
             <p className="modal-kicker">Оценки</p>
-            <h2 className="modal-title">Все оценки фильма</h2>
+            <h2 className="modal-title" id="filmUsersTitle">Все оценки фильма</h2>
             <p className="modal-sub">Всего <strong>{filmUsersPagination?.total ?? filmUsers.length}</strong> человек</p>
             <div className="users-modal-list">
               {filmUsers.map((item) => {

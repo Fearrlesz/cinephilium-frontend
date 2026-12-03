@@ -1,5 +1,6 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { buildShareCardModel, renderShareCard } from './shareCardRenderer';
+import useModal from '../../../../hooks/useModal';
 import './ShareCardModal.css';
 
 /**
@@ -18,7 +19,7 @@ export default function ShareCardModal({
   onClose
 }) {
   const [state, setState] = useState({ status: 'loading' });
-  const closeRef = useRef(null);
+  const modalRef = useModal(onClose, true);
 
   const model = useMemo(
     () => buildShareCardModel({ film, rating, payload, user: currentUser }),
@@ -53,33 +54,17 @@ export default function ShareCardModal({
         ? 'Постер не удалось встроить в PNG — карточка сохранена без фото.'
         : 'Постер не загрузился, карточка без фото. Перезагрузите страницу и попробуйте снова.';
 
-  useEffect(() => {
-    const onKeyDown = event => {
-      if (event.key === 'Escape') onClose?.();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose]);
-
-  useEffect(() => {
-    closeRef.current?.focus();
-  }, []);
-
   const fileName = `cinephilium-rating-${film?.year || 'film'}.png`;
 
   return (
     <div className="modal-overlay share-overlay" onClick={() => onClose?.()}>
       <div
         className="modal-content share-modal"
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="shareCardTitle"
+        tabIndex={-1}
         onClick={event => event.stopPropagation()}
       >
         <div className="share-modal__head">
@@ -114,7 +99,6 @@ export default function ShareCardModal({
           <button
             type="button"
             className="share-btn share-btn--ghost"
-            ref={closeRef}
             onClick={() => onClose?.()}
           >
             Закрыть

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import api from '../../../../api/client';
+import useModal from '../../../../hooks/useModal';
 import './WatchModal.css';
 
 function todayInputValue() {
@@ -51,21 +52,8 @@ export default function WatchModal({ film, onClose, onSaved }) {
   const [tagsInput, setTagsInput] = useState('');
   const [error, setError] = useState('');
   const [isSaving, setIsSaving] = useState(false);
-
-  useEffect(() => {
-    const onKeyDown = event => {
-      if (event.key === 'Escape' && !isSaving) onClose?.();
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose, isSaving]);
+  // Пока идёт сохранение, Escape не должен закрывать форму.
+  const modalRef = useModal(() => { if (!isSaving) onClose?.(); }, true);
 
   const handleSubmit = async event => {
     event.preventDefault();
@@ -112,9 +100,11 @@ export default function WatchModal({ film, onClose, onSaved }) {
     >
       <div
         className="modal-content watch-modal"
+        ref={modalRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="watchModalTitle"
+        tabIndex={-1}
         onClick={event => event.stopPropagation()}
       >
         <button

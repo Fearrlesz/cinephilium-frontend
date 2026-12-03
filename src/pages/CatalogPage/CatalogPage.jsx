@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
-import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import { getPosterUrl, handleImgError, PLACEHOLDER } from '../../utils/posterUrl';
+import useModal from '../../hooks/useModal';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
 import './CatalogPage.css';
 
@@ -76,41 +77,40 @@ function CatalogPage() {
     if (params.get('focus') === 'search') inputRef.current?.focus();
   }, [params]);
 
-  // DECISION: страница грузит все страницы до page, чтобы ссылка ?page=2
-  // открывалась с той же выдачей, что и после «Загрузить ещё».
+  // Смена фильтров сбрасывает page в URL, но сам loadedPageRef нужно
+  // обнулить до загрузки: иначе страница 1 после фильтра останется старой.
   useEffect(() => {
-    if (page > 1 && loadedPageRef.current === page) return;
+    loadedPageRef.current = 0;
+  }, [filterKey]);
+
+  // DECISION: deep-link ?page=N открывает именно эту страницу. Раньше каталог
+  // последовательно грузил 1..N, чтобы «Загрузить ещё» не дублировал фильмы;
+  // теперь total приходит в pagination, а loadedPageRef защищает от повторной
+  // загрузки после loadMore.
+  useEffect(() => {
+    if (loadedPageRef.current === page) return undefined;
+
     let alive = true;
     setLoading(true);
     setError('');
 
-    const load = async () => {
-      try {
-        const first = await api.get('/films', { params: { ...baseParams, page: 1 } });
+    api.get('/films', { params: { ...baseParams, page } })
+      .then(response => {
         if (!alive) return;
-        let list = Array.isArray(first.data?.films) ? first.data.films : [];
-        let pagination = first.data?.pagination;
-
-        for (let p = 2; p <= page; p += 1) {
-          const next = await api.get('/films', { params: { ...baseParams, page: p } });
-          if (!alive) return;
-          list = mergeFilms(list, Array.isArray(next.data?.films) ? next.data.films : []);
-          pagination = next.data?.pagination || pagination;
-        }
-
+        const list = Array.isArray(response.data?.films) ? response.data.films : [];
         setFilms(list);
-        setTotal(pagination?.total ?? list.length);
+        setTotal(response.data?.pagination?.total ?? list.length);
         loadedPageRef.current = page;
-      } catch (err) {
+      })
+      .catch(err => {
         if (!alive) return;
         console.error('Ошибка каталога:', err);
         setError('Не удалось загрузить каталог. Попробуйте позже. Сорян...');
-      } finally {
+      })
+      .finally(() => {
         if (alive) setLoading(false);
-      }
-    };
+      });
 
-    load();
     return () => { alive = false; };
   }, [filterKey, page, baseParams]);
 
@@ -180,18 +180,7 @@ function CatalogPage() {
   const [tmdbLoading, setTmdbLoading] = useState(false);
   const [importingId, setImportingId] = useState(null);
   const [tmdbError, setTmdbError] = useState('');
-
-  useEffect(() => {
-    if (!addOpen) return undefined;
-    const onKey = (event) => { if (event.key === 'Escape') setAddOpen(false); };
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', onKey);
-    return () => {
-      document.body.style.overflow = prev;
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [addOpen]);
+  const addModalRef = useModal(() => setAddOpen(false), addOpen);
 
   const openAdd = () => {
     if (!localStorage.getItem('token')) {
@@ -347,10 +336,18 @@ function CatalogPage() {
         </div>
       )}
 
-      {error && <div className="catalog-error">{error}</div>}
+      {error && <div className="catalog-error" role="alert">{error}</div>}
 
       {loading ? (
-        <div className="catalog-loading">Загрузка каталога…</div>
+        <div className="catalog-grid" aria-busy="true" aria-label="Загрузка каталога">
+          {Array.from({ length: PAGE_SIZE }, (_, index) => (
+            <div className="catalog-skel-card" key={index}>
+              <div className="catalog-skel-poster" />
+              <div className="catalog-skel-line" />
+              <div className="catalog-skel-line catalog-skel-line--short" />
+            </div>
+          ))}
+        </div>
       ) : films.length === 0 ? (
         <div className="catalog-empty">
           <p>Ничего не найдено. Похоже, такого в каталоге нет! Может, пополните его?)</p>
@@ -397,10 +394,18 @@ function CatalogPage() {
 
       {addOpen && (
         <div className="modal-overlay" onClick={() => setAddOpen(false)}>
-          <div className="modal-content catalog-modal" onClick={(event) => event.stopPropagation()}>
+          <div
+            className="modal-content catalog-modal"
+            ref={addModalRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="catalogImportTitle"
+            tabIndex={-1}
+            onClick={(event) => event.stopPropagation()}
+          >
             <button type="button" className="modal-close" onClick={() => setAddOpen(false)} aria-label="Закрыть">×</button>
             <p className="catalog-kicker">Новый фильм</p>
-            <h2 className="catalog-modal-title">Найти в TMDB</h2>
+            <h2 className="catalog-modal-title" id="catalogImportTitle">Найти в TMDB</h2>
             <form className="catalog-modal-search" onSubmit={searchTmdb}>
               <input
                 className="catalog-input"
@@ -408,19 +413,20 @@ function CatalogPage() {
                 value={tmdbQuery}
                 onChange={(event) => setTmdbQuery(event.target.value)}
                 placeholder="Название фильма"
+                aria-label="Название фильма"
                 autoFocus
               />
               <button type="submit" className="btn-primary" disabled={tmdbLoading}>
                 {tmdbLoading ? 'Рыскаем по архивам…' : 'Найти'}
               </button>
             </form>
-            {tmdbError && <div className="catalog-error">{tmdbError}</div>}
+            {tmdbError && <div className="catalog-error" role="alert">{tmdbError}</div>}
             {tmdbResults.length > 0 && (
               <div className="catalog-tmdb-list">
                 {tmdbResults.map(item => (
                   <div key={item.tmdbId} className="catalog-tmdb-row">
                     <img
-                      src={item.posterPath ? getPosterUrl(`https://image.tmdb.org/t/p/w92${item.posterPath}`) : '/no-poster.jpg'}
+                      src={item.posterPath ? getPosterUrl(`https://image.tmdb.org/t/p/w92${item.posterPath}`) : PLACEHOLDER}
                       alt={item.title}
                       onError={handleImgError}
                     />
