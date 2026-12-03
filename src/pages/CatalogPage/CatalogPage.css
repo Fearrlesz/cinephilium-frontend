@@ -364,6 +364,44 @@
   color: var(--ink-faint);
 }
 
+/* ── SKELETON КАТАЛОГА ────────────────────────────────────── */
+@keyframes catalog-skel-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+
+.catalog-skel-card {
+  min-width: 0;
+}
+
+.catalog-skel-poster {
+  aspect-ratio: 2 / 3;
+  background: var(--surface);
+  border: 1px solid var(--line-faint);
+  animation: catalog-skel-pulse 1.8s var(--ease) infinite;
+}
+
+.catalog-skel-line {
+  width: 82%;
+  height: 12px;
+  margin-top: 10px;
+  background: var(--surface-2);
+  animation: catalog-skel-pulse 1.8s var(--ease) infinite;
+}
+
+.catalog-skel-line--short {
+  width: 45%;
+  height: 10px;
+  margin-top: 7px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .catalog-skel-poster,
+  .catalog-skel-line {
+    animation: none;
+  }
+}
+
 /* ── Модалка добавления ───────────────────────────────────── */
 .catalog-page .modal-overlay {
   -webkit-backdrop-filter: none;

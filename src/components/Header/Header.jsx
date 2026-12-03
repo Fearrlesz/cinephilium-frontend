@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import api, { logout as apiLogout } from '../../api/client';
+import api, { clearSession, getAccessToken, logout as apiLogout } from '../../api/client';
 import './Header.css';
 
 const NAV = [
@@ -20,7 +20,7 @@ function Header() {
   // layout-компонентом ко всем публичным страницам, не протаскивая user
   // через props каждой страницы.
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     if (!token) {
       setUser(null);
       return;
@@ -30,7 +30,7 @@ function Header() {
       .then(res => { if (alive) setUser(res.data); })
       .catch(err => {
         if (!alive) return;
-        if (err.response?.status === 401) localStorage.removeItem('token');
+        if (err.response?.status === 401) clearSession();
         setUser(null);
       });
     return () => { alive = false; };
@@ -42,7 +42,7 @@ function Header() {
     try {
       await apiLogout();
     } finally {
-      localStorage.removeItem('token');
+      clearSession();
       setUser(null);
       setMenuOpen(false);
       navigate('/');

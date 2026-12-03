@@ -467,6 +467,83 @@
   color: var(--ink-soft);
 }
 
+/* ── SKELETON ЗАГРУЗКИ ────────────────────────────────────── */
+@keyframes film-skel-pulse {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 0.85; }
+}
+
+.film-skel {
+  background: var(--surface-2);
+  border: 1px solid var(--line-faint);
+  animation: film-skel-pulse 1.8s var(--ease) infinite;
+}
+
+.film-skel--poster {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-md);
+}
+
+.film-skel-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding-top: 96px;
+}
+
+.film-skel--kicker {
+  width: 120px;
+  height: 12px;
+}
+
+.film-skel--title {
+  width: 70%;
+  height: 56px;
+}
+
+.film-skel--meta {
+  width: 45%;
+  height: 16px;
+}
+
+.film-skel--actions {
+  width: 60%;
+  height: 44px;
+  margin-top: 18px;
+}
+
+.film-skel--block {
+  height: 150px;
+  margin-bottom: 24px;
+}
+
+.film-skel--side {
+  height: 120px;
+  margin-bottom: 20px;
+}
+
+.film-load-state {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 120px 24px;
+  text-align: center;
+}
+
+.film-load-error {
+  margin: 0 0 16px;
+  font-family: var(--sans);
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .film-skel {
+    animation: none;
+  }
+}
+
 /* ── РЕСПОНСИВ ────────────────────────────────────────────── */
 @media (max-width: 1024px) {
   .film-hero-in {

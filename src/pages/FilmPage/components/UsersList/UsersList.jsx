@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { formatVibe } from '../../../../utils/scoring';
 import './UsersList.css';
 
-function UsersList({ filmUsers, usersLoading, onShowUsers }) {
+function UsersList({ filmUsers, usersLoading, error = '', onShowUsers }) {
   return (
     <section className="film-users">
       <div className="sec-head">
@@ -17,7 +17,9 @@ function UsersList({ filmUsers, usersLoading, onShowUsers }) {
         )}
       </div>
 
-      {usersLoading ? (
+      {error && <p className="empty-line" role="alert">{error}</p>}
+
+      {error ? null : usersLoading ? (
         <p className="empty-line">Загрузка…</p>
       ) : filmUsers.length === 0 ? (
         <p className="empty-line">Пока никто не оценил этот фильм.</p>

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import api from '../../../api/client';
+import api, { clearSession, getAccessToken } from '../../../api/client';
 
 function useFilmData(filmId) {
   const [film, setFilm] = useState(null);
@@ -12,6 +12,12 @@ function useFilmData(filmId) {
   const [reviews, setReviews] = useState([]);
   const [reviewsPagination, setReviewsPagination] = useState(null);
   const [currentUser, setCurrentUser] = useState(null);
+  const [errors, setErrors] = useState({
+    film: '',
+    filmUsers: '',
+    comments: '',
+    reviews: ''
+  });
   const [loadingMore, setLoadingMore] = useState({
     filmUsers: false,
     comments: false,
@@ -21,17 +27,24 @@ function useFilmData(filmId) {
   // `silent` — обновить фильм/агрегаты после оценки, не показывая экран
   // «Загрузка...». Иначе каждый drag вайба размонтировал бы панель.
   const loadFilm = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
+    if (!silent) {
+      setLoading(true);
+      setErrors(prev => (prev.film ? { ...prev, film: '' } : prev));
+    }
     try {
       const response = await api.get(`/films/${filmId}`);
       setFilm(response.data);
+      setErrors(prev => (prev.film ? { ...prev, film: '' } : prev));
       if (response.data?.userRating) {
         setUserRating(response.data.userRating);
       } else {
         setUserRating(null);
       }
     } catch (err) {
-      console.error('Ошибка загрузки фильма:', err);
+      setErrors(prev => ({
+        ...prev,
+        film: err.response?.data?.error || 'Не удалось загрузить фильм. Попробуйте обновить страницу.'
+      }));
     } finally {
       if (!silent) setLoading(false);
     }
@@ -43,6 +56,7 @@ function useFilmData(filmId) {
   // страница дописывается в конец.
   const loadFilmUsers = useCallback(async (page = 1) => {
     if (page > 1) setLoadingMore(prev => ({ ...prev, filmUsers: true }));
+    setErrors(prev => (prev.filmUsers ? { ...prev, filmUsers: '' } : prev));
     try {
       const response = await api.get(`/films/${filmId}/users`, {
         params: { page, limit: 20 }
@@ -52,7 +66,10 @@ function useFilmData(filmId) {
       setFilmUsers(prev => (page === 1 ? items : [...prev, ...items]));
       setFilmUsersPagination(data.pagination || null);
     } catch (err) {
-      console.error('Ошибка загрузки пользователей:', err);
+      setErrors(prev => ({
+        ...prev,
+        filmUsers: err.response?.data?.error || 'Не удалось загрузить список оценивших.'
+      }));
     } finally {
       if (page > 1) setLoadingMore(prev => ({ ...prev, filmUsers: false }));
     }
@@ -60,6 +77,7 @@ function useFilmData(filmId) {
 
   const loadComments = useCallback(async (page = 1) => {
     if (page > 1) setLoadingMore(prev => ({ ...prev, comments: true }));
+    setErrors(prev => (prev.comments ? { ...prev, comments: '' } : prev));
     try {
       const response = await api.get('/comments', {
         params: { targetType: 'film', targetId: filmId, page, limit: 10 }
@@ -69,7 +87,10 @@ function useFilmData(filmId) {
       setComments(prev => (page === 1 ? items : [...prev, ...items]));
       setCommentsPagination(data.pagination || null);
     } catch (err) {
-      console.error('Ошибка загрузки комментариев:', err);
+      setErrors(prev => ({
+        ...prev,
+        comments: err.response?.data?.error || 'Не удалось загрузить комментарии.'
+      }));
     } finally {
       if (page > 1) setLoadingMore(prev => ({ ...prev, comments: false }));
     }
@@ -77,6 +98,7 @@ function useFilmData(filmId) {
 
   const loadReviews = useCallback(async (page = 1) => {
     if (page > 1) setLoadingMore(prev => ({ ...prev, reviews: true }));
+    setErrors(prev => (prev.reviews ? { ...prev, reviews: '' } : prev));
     try {
       const response = await api.get(`/reviews/${filmId}`, {
         params: { page, limit: 10 }
@@ -86,7 +108,10 @@ function useFilmData(filmId) {
       setReviews(prev => (page === 1 ? items : [...prev, ...items]));
       setReviewsPagination(data.pagination || null);
     } catch (err) {
-      console.error('Ошибка загрузки рецензий:', err);
+      setErrors(prev => ({
+        ...prev,
+        reviews: err.response?.data?.error || 'Не удалось загрузить рецензии.'
+      }));
     } finally {
       if (page > 1) setLoadingMore(prev => ({ ...prev, reviews: false }));
     }
@@ -108,14 +133,14 @@ function useFilmData(filmId) {
   }, [reviewsPagination, loadReviews]);
 
   const loadCurrentUser = useCallback(async () => {
-    const token = localStorage.getItem('token');
+    const token = getAccessToken();
     if (token) {
       try {
         const response = await api.get('/auth/me');
         setCurrentUser(response.data);
       } catch (err) {
         if (err.response?.status === 401) {
-          localStorage.removeItem('token');
+          clearSession();
         }
       }
     }
@@ -124,6 +149,7 @@ function useFilmData(filmId) {
   return {
     film,
     loading,
+    errors,
     userRating,
     setUserRating,
     filmUsers,

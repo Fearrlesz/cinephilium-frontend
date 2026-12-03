@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import useRatingForm from '../../hooks/useRatingForm';
+import useModal from '../../../../hooks/useModal';
 import RatingForm from '../RatingForm/RatingForm';
 import './CriteriaModal.css';
 
@@ -15,6 +16,7 @@ export default function CriteriaModal({
   onSaved,
   showNotification
 }) {
+  const modalRef = useModal(onClose, true);
   const form = useRatingForm({
     filmId: film?._id,
     userRating,
@@ -27,25 +29,16 @@ export default function CriteriaModal({
     if (saved) onClose?.();
   };
 
-  useEffect(() => {
-    const onKeyDown = event => {
-      if (event.key === 'Escape') onClose?.();
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', onKeyDown);
-    };
-  }, [onClose]);
-
   return (
     <div className="modal-overlay criteria-overlay" onClick={() => onClose?.()}>
       <div
-        className="modal-content criteria-modal" role="dialog" aria-modal="true" aria-labelledby="criteriaModalTitle" onClick={event => event.stopPropagation()}
+        className="modal-content criteria-modal"
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="criteriaModalTitle"
+        tabIndex={-1}
+        onClick={event => event.stopPropagation()}
       >
         <button
           type="button" className="modal-close" onClick={() => onClose?.()}
