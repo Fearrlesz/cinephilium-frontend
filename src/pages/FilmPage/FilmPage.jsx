@@ -266,8 +266,15 @@ function FilmPage() {
   if (!film) return <div className="error">Фильм не найден</div>;
 
   const posterUrl = getPosterUrl(film.poster);
-  const hasBackdrop = Boolean(film.backdrop || film.poster);
-  const backdropUrl = film.backdrop ? getPosterUrl(film.backdrop) : posterUrl;
+  // DECISION: фон hero — только широкий кадр из TMDB, без fallback на постер:
+  // вертикальный постер в роли фона выглядит как растянутая картинка.
+  // Предпочитаем кадр без языка (обычно без надписей), иначе первый доступный.
+  const backdrops = (film.media?.backdrops || []).filter(item => item?.filePath);
+  const backdropPath = film.backdrop
+    || (backdrops.find(item => !item.lang) || backdrops[0])?.filePath
+    || '';
+  const hasBackdrop = Boolean(backdropPath);
+  const backdropUrl = hasBackdrop ? getPosterUrl(backdropPath, 'w1280') : '';
   const genres = film.genres || [];
   // Старые фильмы приходят со строками в director/actors, новые — с объектами
   // credits. normalizeCredit приводит оба варианта к { id, name }. В сайдбаре
