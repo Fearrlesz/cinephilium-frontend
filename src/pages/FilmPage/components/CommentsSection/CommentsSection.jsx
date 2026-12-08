@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../../../api/client';
 import { formatDate } from '../../../../utils/ratingUtils';
@@ -8,6 +8,8 @@ import './CommentsSection.css';
 // фильма здесь не нужна: B8 разрешает отвечать автору рецензии без Rating.
 const REVIEW_PAGE_SIZE = 5;
 const MAX_COMMENT = 1000;
+// Счётчик показываем заранее, чтобы упор в maxLength не выглядел поломкой ввода.
+const COUNTER_THRESHOLD = MAX_COMMENT - 100;
 
 function likeCount(comment) {
   if (typeof comment.likesCount === 'number') return comment.likesCount;
@@ -194,6 +196,7 @@ function CommentsSection({
   const [reviewLoading, setReviewLoading] = useState(false);
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [replyTo, setReplyTo] = useState(null);
+  const replyInputRef = useRef(null);
 
   const isReviewMode = targetType === 'review' && Boolean(targetId);
   const initial = (currentUser?.nickname || '?').charAt(0).toUpperCase();
@@ -263,6 +266,20 @@ function CommentsSection({
     if (reviewLoading) return;
     const nextPage = (reviewPagination?.page || 1) + 1;
     loadReviewPage(nextPage);
+  };
+
+  // F7: «Ответить» на длинной ветке может находиться далеко от формы.
+  // Подсказка «Ответ на @…» появляется у формы, поэтому сразу ведём к ней
+  // фокус, иначе клик выглядит как «ничего не произошло».
+  const handleReply = comment => {
+    setReplyTo(comment);
+    requestAnimationFrame(() => {
+      const input = replyInputRef.current;
+      if (!input) return;
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+      input.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      input.focus({ preventScroll: true });
+    });
   };
 
   const handleReviewLike = async commentId => {
@@ -366,7 +383,7 @@ function CommentsSection({
                   comment={comment}
                   currentUser={currentUser}
                   onLike={handleReviewLike}
-                  onReply={setReplyTo}
+                  onReply={handleReply}
                 />
               ))}
             </ul>
@@ -401,6 +418,7 @@ function CommentsSection({
                   placeholder={replyTo ? 'Написать ответ…' : 'Написать ответ на рецензию…'}
                   value={reviewText}
                   maxLength={MAX_COMMENT}
+                  ref={replyInputRef}
                   onChange={event => {
                     setReviewText(event.target.value);
                     setReviewError('');
@@ -414,6 +432,10 @@ function CommentsSection({
                   Отправить
                 </button>
               </form>
+
+              {reviewText.length >= COUNTER_THRESHOLD && (
+                <p className="c-count">{reviewText.length} / {MAX_COMMENT}</p>
+              )}
 
               {reviewError && <p className="c-error" role="alert">{reviewError}</p>}
             </>
@@ -433,6 +455,10 @@ function CommentsSection({
     }
     if (trimmed.length < 2) {
       setCommentError('Комментарий должен содержать минимум 2 символа');
+      return;
+    }
+    if (trimmed.length > MAX_COMMENT) {
+      setCommentError(`Комментарий не длиннее ${MAX_COMMENT} символов`);
       return;
     }
 
@@ -510,6 +536,7 @@ function CommentsSection({
                 <span className="c-av" aria-hidden="true">{initial}</span>
                 <input
                   className="c-input" type="text" placeholder="Написать комментарий…" value={commentText}
+                  maxLength={MAX_COMMENT}
                   onChange={event => {
                     setCommentText(event.target.value);
                     setCommentError('');
@@ -520,6 +547,10 @@ function CommentsSection({
                   Отправить
                 </button>
               </form>
+
+              {commentText.length >= COUNTER_THRESHOLD && (
+                <p className="c-count">{commentText.length} / {MAX_COMMENT}</p>
+              )}
             </>
           )}
         </>
@@ -556,12 +587,19 @@ function CommentsSection({
                   )}
                 </div>
                 <p className="ctext">{comment.text}</p>
-                {/* DECISION: B3 — лайк не гейтится оценкой, кнопка доступна всем авторизованным. */}
-                <button
-                  className="c-like" type="button" onClick={() => onLikeComment(comment._id)}
-                >
-                  Полезно <span>{comment.likes?.length || 0}</span>
-                </button>
+                {/* DECISION: B3 — лайк не гейтится оценкой, но требует входа.
+                    Гостю показываем счётчик без кнопки, как в режиме рецензии:
+                    клик по «Полезно» не должен уводить на /login. */}
+                {currentUser ? (
+                  <button
+                    className="c-like" type="button" onClick={() => onLikeComment(comment._id)}
+                    aria-label="Полезный комментарий"
+                  >
+                    Полезно <span>{comment.likes?.length || 0}</span>
+                  </button>
+                ) : (
+                  <span className="c-like">Полезно <span>{comment.likes?.length || 0}</span></span>
+                )}
               </div>
             </li>
           );

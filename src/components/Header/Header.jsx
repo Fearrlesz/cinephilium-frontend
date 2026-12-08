@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import api, { clearSession, getAccessToken, logout as apiLogout } from '../../api/client';
 import './Header.css';
@@ -15,6 +15,8 @@ function Header() {
   const location = useLocation();
   const [user, setUser] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const burgerRef = useRef(null);
+  const mobileRef = useRef(null);
 
   // DECISION: шапка сама читает сессию. Так её можно подключить одним
   // layout-компонентом ко всем публичным страницам, не протаскивая user
@@ -37,6 +39,31 @@ function Header() {
   }, [location.pathname]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
+
+  // Мобильное меню закрывается и ожидаемыми способами: Esc и клик мимо.
+  // Иначе оно висит поверх страницы, пока не нажмёшь «Меню» повторно.
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+
+    const handleKeyDown = event => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      burgerRef.current?.focus();
+    };
+
+    const handlePointerDown = event => {
+      if (mobileRef.current?.contains(event.target)) return;
+      if (burgerRef.current?.contains(event.target)) return;
+      setMenuOpen(false);
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handlePointerDown);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handlePointerDown);
+    };
+  }, [menuOpen]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -101,6 +128,7 @@ function Header() {
           <button
             type="button"
             className="hdr-burger"
+            ref={burgerRef}
             aria-expanded={menuOpen}
             aria-controls="hdr-mobile"
             onClick={() => setMenuOpen(open => !open)}
@@ -111,8 +139,12 @@ function Header() {
       </div>
 
       {menuOpen && (
-        <div className="hdr-mobile" id="hdr-mobile">
-          <nav className="hdr-mobile-nav" aria-label="Мобильная навигация">
+        <div className="hdr-mobile" id="hdr-mobile" ref={mobileRef}>
+          <nav
+            className="hdr-mobile-nav"
+            aria-label="Мобильная навигация"
+            onClick={() => setMenuOpen(false)}
+          >
             {NAV.map(item => (
               <Link key={item.to} to={item.to} className="hdr-mobile-link">
                 {item.label}
