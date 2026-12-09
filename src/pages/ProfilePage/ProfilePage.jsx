@@ -1,10 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import ProfileView from './ProfileView';
 import './ProfilePage.css';
 
 function ProfilePage() {
+  useDocumentTitle(
+    'Мой профиль',
+    'Ваш профиль на Cinephilium: оценки, рецензии, дневник и коллекции.'
+  );
+
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);

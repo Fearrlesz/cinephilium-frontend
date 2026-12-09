@@ -9,9 +9,15 @@ import {
   MIN_SCORE,
   MAX_SCORE,
 } from '../../utils/constants';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import './AboutPage.css';
 
 function AboutPage() {
+  useDocumentTitle(
+    'О системе оценки',
+    'Как устроена оценка Cinephilium: 15 критериев в 5 блоках, веса, вайб-оценка и общая формула.'
+  );
+
   return (
     <div className="container about-page">
       <header className="about-head">

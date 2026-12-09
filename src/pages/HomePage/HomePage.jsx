@@ -4,6 +4,7 @@ import api from '../../api/client';
 import ActivityFeed from '../../components/ActivityFeed/ActivityFeed';
 import RecommendationsBlock from '../../components/Recommendations/RecommendationsBlock';
 import useActivityEvents from '../../hooks/useActivityEvents';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
 import './HomePage.css';
 
@@ -14,6 +15,11 @@ const SORTS = [
 ];
 
 function HomePage() {
+  useDocumentTitle(
+    'Cinephilium — Храм честного кино',
+    'Честные оценки фильмов по 15 критериям: техническая и вайб-оценка, рецензии, топы и лента сообщества.'
+  );
+
   const [sortType, setSortType] = useState('technical');
   const [topFilms, setTopFilms] = useState([]);
   const [topLoading, setTopLoading] = useState(true);

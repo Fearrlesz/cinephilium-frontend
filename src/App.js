@@ -17,8 +17,10 @@ import UserProfilePage from './pages/UserProfilePage/UserProfilePage';
 import CriticPage from './pages/CriticPage/CriticPage';
 import ContactPage from './pages/ContactPage/ContactPage';
 import CatalogPage from './pages/CatalogPage/CatalogPage';
+import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
+import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 
 // DECISION: lazy только для новых страниц (Person/Studio); перевод остальных
 // 14 страниц на lazy — отдельная задача (bundle budget), а не побочный эффект
@@ -62,43 +64,51 @@ function App() {
   return (
     <NotificationContext.Provider value={{ showNotification }}>
       <Router>
-        <Routes>
-          <Route element={<SiteLayout />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/catalog" element={<CatalogPage />} />
-            <Route path="/about" element={<AboutPage />} />
-            <Route path="/top" element={<TopUsersPage />} />
-            <Route path="/critic" element={<CriticPage />} />
-            <Route path="/film/:id" element={<FilmPage />} />
-            <Route path="/contact" element={<ContactPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            <Route path="/user/:id" element={<UserProfilePage />} />
-            <Route
-              path="/person/:id"
-              element={(
-                <Suspense fallback={<div className="loading">Загрузка...</div>}>
-                  <PersonPage />
-                </Suspense>
-              )}
-            />
-            <Route
-              path="/studio/:id"
-              element={(
-                <Suspense fallback={<div className="loading">Загрузка...</div>}>
-                  <StudioPage />
-                </Suspense>
-              )}
-            />
-          </Route>
-          <Route path="/admin" element={<AdminPanel />} />
-          <Route element={<AuthLayout />}>
-            <Route path="/login" element={<LoginPage key="login" />} />
-            <Route path="/register" element={<LoginPage key="register" initialStage="register" />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-            <Route path="/reset-password" element={<ResetPasswordPage />} />
-          </Route>
-        </Routes>
+        {/* ErrorBoundary внутри Router: фолбэк остаётся на любой странице,
+            включая ошибки рендера внутри SiteLayout или AuthLayout. */}
+        <ErrorBoundary>
+          <Routes>
+            <Route element={<SiteLayout />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/about" element={<AboutPage />} />
+              <Route path="/top" element={<TopUsersPage />} />
+              <Route path="/critic" element={<CriticPage />} />
+              <Route path="/film/:id" element={<FilmPage />} />
+              <Route path="/contact" element={<ContactPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/user/:id" element={<UserProfilePage />} />
+              <Route
+                path="/person/:id"
+                element={(
+                  <Suspense fallback={<div className="loading">Загрузка...</div>}>
+                    <PersonPage />
+                  </Suspense>
+                )}
+              />
+              <Route
+                path="/studio/:id"
+                element={(
+                  <Suspense fallback={<div className="loading">Загрузка...</div>}>
+                    <StudioPage />
+                  </Suspense>
+                )}
+              />
+              {/* DECISION: 404 живёт внутри SiteLayout, чтобы у неизвестного
+                  адреса была общая шапка, а не пустой каркас. Стоит последним:
+                  React Router 6 выбирает самый специфичный маршрут. */}
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+            <Route path="/admin" element={<AdminPanel />} />
+            <Route element={<AuthLayout />}>
+              <Route path="/login" element={<LoginPage key="login" />} />
+              <Route path="/register" element={<LoginPage key="register" initialStage="register" />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+            </Route>
+          </Routes>
+        </ErrorBoundary>
       </Router>
       <NotificationModal
         isOpen={notification.isOpen}
