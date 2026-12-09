@@ -1,0 +1,41 @@
+# Фронтенд: юнит-тесты и production-сборка на каждый push/PR.
+#
+# CRA в CI работает в однопроходном режиме (--watchAll=false) и валит сборку
+# на предупреждениях — это и есть критерий «build без warning'ов».
+
+name: tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Unit tests
+        run: npm test -- --watchAll=false
+
+      - name: Production build
+        run: npm run build
