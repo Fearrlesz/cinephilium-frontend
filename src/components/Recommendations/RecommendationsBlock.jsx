@@ -10,9 +10,9 @@ import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
 import './RecommendationsBlock.css';
 
 const CONFIDENCE_WORDS = {
-  low: 'низкая',
-  medium: 'средняя',
-  high: 'высокая'
+  low: 'Кадрик сомневается',
+  medium: 'Кадрик почти уверен',
+  high: 'Кадрик уверен'
 };
 
 const SHARED_WORDS = {
@@ -47,7 +47,7 @@ function Figures({ item }) {
       </div>
       <div className="rec-confidence">
         <span className="rec-confidence-word">
-          уверенность {CONFIDENCE_WORDS[item.confidenceLabel] || 'низкая'}
+          {CONFIDENCE_WORDS[item.confidenceLabel] || 'Кадрик сомневается'}
         </span>
         <span className="rec-confidence-num">{percent(item.confidence)}</span>
         <span className="rec-confidence-bar" aria-hidden="true">
@@ -59,7 +59,7 @@ function Figures({ item }) {
 }
 
 function Detail({ data, loading, error }) {
-  if (loading) return <div className="rec-detail rec-detail-muted">Считаем вклады…</div>;
+  if (loading) return <div className="rec-detail rec-detail-muted">Кадрик считает вклады…</div>;
   if (error) return <div className="rec-detail rec-detail-muted">{error}</div>;
   if (!data) return null;
 
@@ -86,14 +86,14 @@ function Detail({ data, loading, error }) {
           <dd>{number(contributions.shrinkage, 2)}</dd>
         </div>
         <div>
-          <dt>прогноз из отклонения</dt>
+          <dt>прогноз Кадрика</dt>
           <dd>{number(contributions.predictedFromResidual)}</dd>
         </div>
       </dl>
 
       {anchors.length > 0 ? (
         <div className="rec-detail-block">
-          <span className="rec-detail-title">На чём основано</span>
+          <span className="rec-detail-title">На чём Кадрик построил прогноз</span>
           <ul className="rec-anchors">
             {anchors.map((anchor) => (
               <li key={anchor.filmId} className="rec-anchor">
@@ -113,7 +113,7 @@ function Detail({ data, loading, error }) {
         </div>
       ) : (
         <p className="rec-detail-muted">
-          Похожих оценок не нашлось: это исследовательская позиция, а не прогноз вкуса.
+          Кадрик не нашёл похожих оценок: это исследовательская позиция, а не прогноз вкуса.
         </p>
       )}
 
@@ -237,10 +237,10 @@ function RecommendationsBlock() {
       <div className="rec-head">
         <h2 className="rec-title" id="rec-title">Для вас</h2>
         <span className="rec-sub">по вашим оценкам, а не по популярности</span>
-        <span className="rec-head-note">ниже — прогноз нашего алгоритма, а не рейтинг фильма на сайте</span>
+        <span className="rec-head-note">ниже — прогноз Кадрика, а не рейтинг фильма на сайте</span>
       </div>
 
-      {state === 'loading' && <div className="rec-placeholder">Считаем по вашим оценкам…</div>}
+      {state === 'loading' && <div className="rec-placeholder">Кадрик листает ваши оценки…</div>}
 
       {state === 'error' && (
         <div className="rec-placeholder">
@@ -258,15 +258,15 @@ function RecommendationsBlock() {
         <p className="rec-note">
           {meta.lowDataReasons && meta.lowDataReasons.length > 0
             ? meta.lowDataReasons.join('; ')
-            : 'Мало данных: прогнозы осторожные и сильно сжаты к вашей средней.'}
+            : 'Кадрик осторожничает: данных мало, прогнозы сильно сжаты к вашей средней.'}
         </p>
       )}
 
       {state === 'ready' && items.length === 0 && (
         <div className="rec-placeholder">
           {meta?.profile?.ratings > 0
-            ? 'Пока нечего предложить: всё подходящее вы уже оценили или скрыли.'
-            : 'Оцените несколько фильмов — рекомендации появятся после первых оценок.'}
+            ? 'Кадрик развёл руками: всё подходящее вы уже оценили или скрыли.'
+            : 'Оцените несколько фильмов — Кадрик начнёт подбирать после первых оценок.'}
         </div>
       )}
 
