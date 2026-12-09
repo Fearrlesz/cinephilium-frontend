@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import api, { getAccessToken } from '../../../api/client';
+import { openLoginPrompt } from '../../../utils/authPrompt';
 import { getErrorMessage } from '../../../utils/apiError';
 import { formatRetryAt } from '../../../utils/scoring';
 
@@ -17,8 +18,7 @@ export default function useVibeRating({
   setUserRating,
   reloadFilm,
   reloadUsers,
-  showNotification,
-  navigate
+  showNotification
 }) {
   const [localVibe, setLocalVibe] = useState(() => Number(userRating?.vibe) || 0);
   const [isSaving, setIsSaving] = useState(false);
@@ -62,12 +62,8 @@ export default function useVibeRating({
     setLocalVibe(next);
 
     if (!getAccessToken()) {
-      showNotification?.({
-        title: 'Доступ запрещён',
-        message: 'Войдите в систему, чтобы оценивать фильмы',
-        type: 'warning'
-      });
-      navigate?.('/login');
+      // F-AUTH: не уводим на /login, а предлагаем вход поверх страницы.
+      openLoginPrompt('rate');
       return false;
     }
 
@@ -131,7 +127,7 @@ export default function useVibeRating({
     }
   }, [
     filmId, userRating?.completeness, serverVibe, lockedUntil,
-    setUserRating, reloadFilm, reloadUsers, showNotification, navigate
+    setUserRating, reloadFilm, reloadUsers, showNotification
   ]);
 
   /**
@@ -148,12 +144,7 @@ export default function useVibeRating({
     }
 
     if (!getAccessToken()) {
-      showNotification?.({
-        title: 'Доступ запрещён',
-        message: 'Войдите в систему, чтобы изменить оценку',
-        type: 'warning'
-      });
-      navigate?.('/login');
+      openLoginPrompt('rate');
       return false;
     }
 
@@ -191,7 +182,7 @@ export default function useVibeRating({
     }
   }, [
     filmId, userRating?._id, userRating?.id, userRating?.completeness, userRating?.vibe,
-    setUserRating, reloadFilm, reloadUsers, showNotification, navigate
+    setUserRating, reloadFilm, reloadUsers, showNotification
   ]);
 
   return {

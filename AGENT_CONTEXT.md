@@ -1,6 +1,6 @@
 # Контекст фронтенда Cinephilium
 
-**Дата среза:** 14.11.2026
+**Дата среза:** 09.12.2026
 **Ветка:** `main`  
 **Репозиторий:** https://github.com/Fearrlesz/cinephilium-frontend  
 **Бэкенд:** https://github.com/Fearrlesz/cinephilium-backend  
@@ -70,7 +70,8 @@ src/
     AdminPanel/, ContactPage/, CriticPage/, TopUsersPage/, AboutPage/, PrivacyPage/
   styles/              tokens.css, base.css, typography.css (слой F-DESIGN-1),
                        Architect.css (общий для нескольких страниц)
-  utils/               constants, scoring, apiError, posterUrl, ratingUtils, mockCriticData
+  utils/               constants, scoring, apiError, posterUrl, ratingUtils,
+                       mockCriticData, authPrompt
   App.js               маршруты
   App.css              legacy-токены и стили старых страниц/F1
 ```
@@ -86,8 +87,17 @@ FilmPage — в `components/<Name>/`, хуки — в `hooks/`.
 - `baseURL` — `REACT_APP_API_URL` или прод-фолбэк.
 - Access-токен: `localStorage.accessToken`, дублируется в старый ключ `token`.
 - `withCredentials: true` — HttpOnly refresh-cookie.
+- Access-токен живёт 12 часов (бэкенд, `JWT_ACCESS_TTL`), refresh-cookie — 30 дней
+  и продлевается при каждом `/auth/refresh`: страница переживает F5 и долгие паузы.
 - На 401 — single-flight `POST /auth/refresh` и один ретрай; при неудаче сессия
-  чистится и происходит переход на `/login`.
+  чистится, **редиректа на `/login` больше нет** (F-AUTH): сайт остаётся доступным,
+  а вход предлагает `LoginPrompt`. Так же ведёт себя и страница входа — без
+  принудительного ухода.
+- `restoreSession()` — при старте приложения (кроме `/login`): без access-токена
+  сразу `false`, с живым — `true`, с протухшим — refresh; неудача → `clearSession()`.
+- События сессии: `AUTH_CHANGED_EVENT = 'auth:changed'` (токен выставлен/очищен),
+  `AUTH_LOGOUT_EVENT = 'auth:logout'` (только очистка). `Header` перечитывает
+  пользователя на оба, `LoginPrompt` закрывается на любой.
 - Ошибка бэкенда `{ error: { code, message, details } }` нормализуется:
   - `data.error` становится строкой (старый UI читает её как текст);
   - `data.errorDetails` — исходный `details`;
@@ -96,6 +106,38 @@ FilmPage — в `components/<Name>/`, хуки — в `hooks/`.
 
 Хелпер `getErrorMessage(error, fallback)` в `src/utils/apiError.js` умеет читать
 и новый, и старый формат ошибок.
+
+### 4.1 F-AUTH — вход не блокирует сайт
+
+Правило: **ни один 401 не уводит с текущей страницы**. Редирект на `/login`
+остался только у реально защищённых маршрутов (`AdminPanel`, `/profile` и
+подобных), где без аккаунта делать нечего.
+
+- `src/utils/authPrompt.js` — шина окна входа:
+  `LOGIN_PROMPT_EVENT = 'auth:login-prompt'`, ключ «уже показывали» —
+  `cinephilium:login-prompt-seen` в `localStorage`;
+  `openLoginPrompt(reason)`, `subscribeLoginPrompt(handler)`,
+  `hasSeenLoginPrompt()`, `markLoginPromptSeen()`.
+- `src/components/LoginPrompt/LoginPrompt.jsx` (`+ LoginPrompt.css`) — модалка
+  с заголовком «Войти в Cinephilium?», текстом под `reason` и двумя кнопками:
+  «Войти» → `/login`, «Смотреть без аккаунта» (закрыть). После закрытия решение
+  запоминается навсегда (ключ выше): автоматически окно больше не появляется.
+- Автопоказ: через 700 мс после загрузки, только если нет access-токена, окно
+  ещё не показывали и текущий маршрут не `/login`. Вход через кнопку в шапке или
+  удачный refresh закрывают окно сами (`AUTH_CHANGED_EVENT`).
+- Ручной показ: `openLoginPrompt('rate'|'comment'|'review'|'like'|'watch'|
+  'import')` — пробуют места действий (`FilmPage`, `RatingSection`,
+  `useVibeRating`, `CatalogPage`). Если токен внезапно есть — окно не открывается.
+- Компонент смонтирован в `SiteLayout` **после** `Outlet`, поэтому не может
+  перекрыть страницу при первом заходе на `/login`.
+- `Header` перечитывает `/auth/me` на `auth:changed` и `auth:logout` и при смене
+  `pathname` — имя в шапке обновляется без перезагрузки.
+
+Проверка: `npm run build` (CRA) без предупреждений; ручные сценарии — первый
+заход без аккаунта (окно один раз), закрытие → «Смотреть без аккаунта», попытка
+оценки/лайка/комментария (окно вместо редиректа), F5 с живой сессией (остаёшься
+в аккаунте), протухшая сессия (чистится, сайт работает, окно не всплывает).
+Автотестов во фронте нет.
 
 ---
 
@@ -219,7 +261,9 @@ FilmPage.jsx
 - `CommentsSection` имеет три состояния: неавторизован → «Войдите, чтобы
   комментировать» + ссылка `/login`; авторизован без Rating → «Чтобы
   комментировать, оцените фильм» + CTA «Оценить» (скролл к `.rating-section`);
-  авторизован с любой оценкой (vibe или full) → форма.
+  авторизован с любой оценкой (vibe или full) → форма. Попытка отправить/лайкнуть
+  без входа не уводит на `/login`: `openLoginPrompt('comment')` показывает окно
+  (F-AUTH).
 - Гейт читает `film.userRating`; после сохранения vibe он обновляется через
   существующий `reloadFilm({ silent: true })`, форма разблокируется без reload.
   `RatingSection`, `useVibeRating`, `useRatingForm` не менялись.
@@ -271,7 +315,9 @@ FilmPage.jsx
   `filmId`. Поэтому удаление ищет запись через `GET /api/watchlist/user`
   (постранично, limit 100) и вызывает DELETE с её `_id`.
 - Кнопки оптимистичные: значение и счётчик меняются сразу, при ошибке — откат и
-  inline-сообщение на 4 секунды. Без авторизации клик ведёт на `/login`.
+  inline-сообщение на 4 секунды. Без авторизации клик не уводит на `/login`, а
+  открывает `LoginPrompt` (`openLoginPrompt('like'|'watch')`); настоящая ссылка
+  на вход осталась в шапке.
 - «Просмотрено» стало функциональным в F4 (см. ниже); лайк и watchlist
   по-прежнему не гейтятся ни оценкой, ни ролью.
 - `ProfileGalleries` на своём и чужом профиле, до старых вкладок:
@@ -343,7 +389,8 @@ FilmPage.jsx
   перечитываются уже открытые страницы, чтобы новый комментарий не сдвинул список.
 - Блок свёрнут до кнопки «N комментариев»; клик раскрывает список и форму.
   Форма — под списком, как в F2. Неавторизованному вместо формы показывается
-  «Войдите, чтобы комментировать» + `/login`; список остаётся видимым.
+  «Войдите, чтобы комментировать» + `/login`; список остаётся видимым, а попытка
+  отправить без входа открывает `LoginPrompt` вместо редиректа (F-AUTH).
 - Комментарий к рецензии **не гейтится** `userRating`: можно писать без оценки
   фильма. `POST /api/comments` получает `{ targetType: 'review', targetId, text }`,
   для ответа добавляется `parentId`. Один уровень ответов: у вложенного ответа нет
@@ -735,7 +782,7 @@ F3 — 29/29, F4 — 40/40, F5/F6 — 19/19, F7 — 16/16, F8 — 47/47. Жив�
 
 | Файл | Что важно |
 |---|---|
-| `src/api/client.js` | JWT, refresh, нормализация ошибок, `errorCode`/`errorDetails` |
+| `src/api/client.js` | JWT, `restoreSession`, скользящий refresh, события `auth:*`; F-AUTH: без редиректа на `/login` |
 | `src/utils/constants.js` | `CRITERIA_CONFIG`, `PRESET_WEIGHTS`, `scifi_author` |
 | `src/utils/scoring.js` | grade, слова вайба, средние по блокам, technical/combined, форматирование |
 | `src/pages/FilmPage/FilmPage.jsx` | страница, `RatingSection`, модалки, рецензии/комментарии, результаты `addComment`/`addReview`, `FilmActions`, `requireAuth` |
@@ -778,8 +825,11 @@ F3 — 29/29, F4 — 40/40, F5/F6 — 19/19, F7 — 16/16, F8 — 47/47. Жив�
 | `src/pages/ProfilePage/ProfileSettings.jsx` | F9: inline-панель `GET/PUT /users/me/privacy`, переключатели hideProfile/hideFromFeed |
 | `src/components/Header/Header.jsx` | F9: самостоятельный глобальный header, `/auth/me`, logout, desktop/mobile nav |
 | `src/components/Header/Header.css` | F9: плоский header, azure active, мобильная панель |
-| `src/components/SiteLayout/SiteLayout.jsx` | F9: общий публичный layout (Header + Outlet) |
+| `src/components/SiteLayout/SiteLayout.jsx` | F9: общий публичный layout (Header + Outlet); F-AUTH: рендерит `LoginPrompt` после `Outlet` |
 | `src/components/AuthLayout/AuthLayout.jsx` | F9: минимальная оболочка login/register/forgot/reset, две колонки |
+| `src/components/LoginPrompt/LoginPrompt.jsx` | F-AUTH: модалка «Войти в Cinephilium?», один показ за браузер, закрытие по `AUTH_CHANGED` |
+| `src/components/LoginPrompt/LoginPrompt.css` | F-AUTH: `.login-prompt*` на токенах сайта, адаптив ≤480 |
+| `src/utils/authPrompt.js` | F-AUTH: событие/подписка/ключ «уже показывали» для окна входа |
 | `src/components/AuthLayout/AuthLayout.css` | F9: auth-формы, aside, документальные auth-страницы |
 | `src/pages/CatalogPage/CatalogPage.jsx` | F9: поиск, фильтры (жанр/оценки/сортировка — `CustomSelect size="sm"`), URL state, пагинация, TMDB-модалка |
 | `src/pages/CatalogPage/CatalogPage.css` | F9: плоский каталог, чипы, сетка, модалка, адаптив |
@@ -859,6 +909,11 @@ F3 — 29/29, F4 — 40/40, F5/F6 — 19/19, F7 — 16/16, F8 — 47/47. Жив�
     «карточка без постера» — сначала смотреть Network: ответ прокси должен иметь
     `Access-Control-Allow-Origin` и `Vary: Origin, Accept-Encoding`, а ошибки —
     `Cache-Control: no-store`.
+17. F-AUTH: **ни один 401 не должен уводить с текущей страницы**. В местах
+    действий для гостя — `openLoginPrompt(reason)` из `src/utils/authPrompt.js`,
+    а не `navigate('/login')`; автопоказ окна — один раз за браузер
+    (`cinephilium:login-prompt-seen`). Редирект на `/login` — только у
+    защищённых маршрутов (`AdminPanel`, `/profile`).
 
 ---
 

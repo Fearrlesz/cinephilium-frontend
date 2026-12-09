@@ -1,0 +1,62 @@
+/* ============================================================
+   ОКНО ВХОДА (LoginPrompt) — мягкое приглашение, не блокировка
+   Базовые стили (.modal-overlay, .modal-glass, .modal-close,
+   .btn-modal, .btn-primary) берутся из NotificationModal.css.
+   ============================================================ */
+
+.login-prompt {
+  max-width: 440px;
+}
+
+.login-prompt-mark {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 18px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-serif, serif);
+  font-size: 26px;
+  color: var(--gold);
+  border: 1px solid rgba(201, 168, 106, 0.35);
+  box-shadow: 0 0 40px rgba(201, 168, 106, 0.08);
+}
+
+.login-prompt .login-prompt-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.login-prompt .login-prompt-actions .btn-modal {
+  width: 100%;
+  padding: 12px 20px;
+}
+
+.login-prompt .btn-modal.btn-secondary {
+  background: transparent;
+  color: var(--text-secondary);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.login-prompt .btn-modal.btn-secondary:hover {
+  color: var(--text-primary);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.login-prompt .login-prompt-note {
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.login-prompt .login-prompt-note a {
+  color: var(--gold);
+  text-decoration: none;
+}
+
+.login-prompt .login-prompt-note a:hover {
+  text-decoration: underline;
+}

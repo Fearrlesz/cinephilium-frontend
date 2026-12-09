@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
+import { openLoginPrompt } from '../../utils/authPrompt';
 import { getPosterUrl, handleImgError, PLACEHOLDER } from '../../utils/posterUrl';
 import useModal from '../../hooks/useModal';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
@@ -184,7 +185,9 @@ function CatalogPage() {
 
   const openAdd = () => {
     if (!localStorage.getItem('token')) {
-      navigate('/login');
+      // F-AUTH: импорт фильма без аккаунта — окно входа поверх каталога,
+      // каталог при этом не теряется.
+      openLoginPrompt('import');
       return;
     }
     setTmdbError('');

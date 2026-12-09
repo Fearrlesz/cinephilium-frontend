@@ -9,6 +9,7 @@ export const API_BASE_URL =
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
 export const AUTH_LOGOUT_EVENT = 'auth:logout';
+export const AUTH_CHANGED_EVENT = 'auth:changed';
 
 const api = axios.create({
   baseURL: API_BASE_URL,
@@ -18,9 +19,12 @@ const api = axios.create({
 });
 
 // Отдельный клиент для обновления токена: без интерсепторов, чтобы не зациклиться.
+// Таймаут как у основного клиента: на бесплатном Render инстанс просыпается
+// десятки секунд, и короткий таймаут здесь означал бы «разлогинило на холодном
+// старте» — ровно тот симптом, ради которого всё это чинится.
 const refreshClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 20000,
+  timeout: 60000,
   withCredentials: true
 });
 
@@ -33,6 +37,7 @@ export function setAccessToken(token) {
   localStorage.setItem(ACCESS_TOKEN_KEY, token);
   // Совместимость: часть старых компонентов проверяет именно ключ 'token'.
   localStorage.setItem('token', token);
+  window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
 // Завершает сессию и на сервере (отзывает refresh-сессию), и на клиенте.
@@ -46,15 +51,27 @@ export async function logout() {
 }
 
 export function clearSession() {
+  const hadToken = Boolean(localStorage.getItem(ACCESS_TOKEN_KEY) || localStorage.getItem('token'));
   localStorage.removeItem(ACCESS_TOKEN_KEY);
   // старый ключ v2 больше не используется
   localStorage.removeItem('token');
   window.dispatchEvent(new Event(AUTH_LOGOUT_EVENT));
+  if (hadToken) window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
 }
 
-function redirectToLogin() {
-  if (!window.location.pathname.startsWith('/login')) {
-    window.location.href = '/login';
+/**
+ * Истёк ли access-токен. Подпись здесь не проверяется — клиенту она не нужна:
+ * решение «обновить заранее или дождаться 401» не должно зависеть от секрета.
+ */
+export function isAccessTokenExpired(token = getAccessToken()) {
+  if (!token) return true;
+  try {
+    const payload = JSON.parse(
+      window.atob(String(token).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))
+    );
+    return !payload.exp || payload.exp * 1000 <= Date.now() + 5000;
+  } catch {
+    return true;
   }
 }
 
@@ -75,6 +92,30 @@ export function refreshAccessToken() {
       });
   }
   return refreshPromise;
+}
+
+/**
+ * Молчаливое восстановление сессии на старте (F5, новая вкладка, возврат на
+ * сайт). Access-токен живёт в localStorage и мог истечь, а refresh-токен — в
+ * HttpOnly cookie; без этого вызова первая же страница ловит 401 и на секунду
+ * показывает «вы не авторизованы», даже когда сессия ещё жива.
+ *
+ * Если cookie нет (аноним) — вернёт false без шума в консоли: 401 от /refresh
+ * здесь ожидаем, поэтому ошибка не пробрасывается.
+ */
+export async function restoreSession() {
+  // Без access-токена восстанавливать нечего: refresh-cookie появляется только
+  // вместе с ним. Так анонимный первый заход не ждёт «холодного» бэкенда и не
+  // ловит ожидаемый 401.
+  if (!getAccessToken()) return false;
+  if (!isAccessTokenExpired()) return true;
+  try {
+    await refreshAccessToken();
+    return true;
+  } catch {
+    clearSession();
+    return false;
+  }
 }
 
 const AUTH_FLOW = /^\/auth\/(login|register|refresh|reset-password|logout)/;
@@ -120,8 +161,12 @@ api.interceptors.response.use(
         }
         return api(original);
       } catch {
+        // DECISION: раньше здесь был window.location.href = '/login'. Это и
+        // делало «вылет с сайта»: истёкшая сессия или заблокированная браузером
+        // сторонняя cookie уводили на страницу входа прямо со страницы фильма.
+        // Теперь сессия просто чистится, а вход предлагает LoginPrompt — сайт
+        // остаётся доступным.
         clearSession();
-        redirectToLogin();
       }
     } else if (status === 401 && !isAuthFlow) {
       clearSession();

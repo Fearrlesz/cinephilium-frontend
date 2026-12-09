@@ -95,6 +95,8 @@ REACT_APP_API_URL || https://cinephilium-backend.onrender.com/api
 - Заголовок: `Authorization: Bearer <accessToken>`.
 - `withCredentials: true` — HttpOnly refresh-cookie.
 - На `401` клиент делает один `POST /auth/refresh` и повторяет исходный запрос.
+  Если refresh не удался, сессия чистится, а с текущей страницы **никто не уходит**:
+  окно входа (`LoginPrompt`) показывает действия, требующие аккаунта.
 - `POST /auth/logout` отзывает сессию, затем клиент чистит localStorage.
 
 ### Формат ошибки

@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useNotification } from '../../context/NotificationContext';
 import useActivityEvents from '../../hooks/useActivityEvents';
 import api from '../../api/client';
+import { openLoginPrompt } from '../../utils/authPrompt';
 import { getGrade, formatVibe } from '../../utils/scoring';
 import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
 import { normalizeCredit, normalizeCredits, normalizeStudios, splitCredits } from '../../utils/credits';
@@ -52,7 +53,6 @@ function FilmPageSkeleton() {
 
 function FilmPage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const { showNotification } = useNotification();
   const { addEvent } = useActivityEvents();
   const [selectedRating, setSelectedRating] = useState(null);
@@ -95,10 +95,10 @@ function FilmPage() {
   }, [id]);
 
   const addComment = async (text) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      showNotification({ title: 'Доступ запрещён', message: 'Войдите в систему, чтобы комментировать', type: 'warning' });
-      navigate('/login');
+    if (!localStorage.getItem('token')) {
+      // F-AUTH: вместо перехода на /login показываем окно входа поверх
+      // страницы — читать дальше и закрыть его можно без потери контекста.
+      openLoginPrompt('comment');
       return { ok: false, code: 'UNAUTHORIZED', message: 'Войдите, чтобы комментировать' };
     }
     try {
@@ -146,19 +146,13 @@ function FilmPage() {
   };
 
   const requireAuth = () => {
-    showNotification({
-      title: 'Доступ запрещён',
-      message: 'Войдите, чтобы сохранять фильмы',
-      type: 'warning'
-    });
-    navigate('/login');
+    // F-AUTH: watchlist/«хочу посмотреть» без аккаунта — окно поверх страницы.
+    openLoginPrompt('watch');
   };
 
   const likeComment = async (commentId) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      showNotification({ title: 'Доступ запрещён', message: 'Войдите в систему, чтобы ставить лайки', type: 'warning' });
-      navigate('/login');
+    if (!localStorage.getItem('token')) {
+      openLoginPrompt('like');
       return;
     }
     try {
@@ -170,10 +164,8 @@ function FilmPage() {
   };
 
   const addReview = async (title, text, isSpoiler = false) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      showNotification({ title: 'Доступ запрещён', message: 'Войдите в систему, чтобы написать рецензию', type: 'warning' });
-      navigate('/login');
+    if (!localStorage.getItem('token')) {
+      openLoginPrompt('review');
       return { ok: false, code: 'UNAUTHORIZED', message: 'Войдите, чтобы написать рецензию' };
     }
     try {
@@ -224,10 +216,8 @@ function FilmPage() {
   };
 
   const likeReview = async (reviewId) => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      showNotification({ title: 'Доступ запрещён', message: 'Войдите в систему, чтобы ставить лайки', type: 'warning' });
-      navigate('/login');
+    if (!localStorage.getItem('token')) {
+      openLoginPrompt('like');
       return;
     }
     try {
@@ -309,7 +299,6 @@ function FilmPage() {
               reloadFilm={loadFilm}
               reloadUsers={loadFilmUsers}
               showNotification={showNotification}
-              navigate={navigate}
               currentUser={currentUser}
             />
 

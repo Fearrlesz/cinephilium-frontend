@@ -1,5 +1,6 @@
-import React, { useState, useCallback, Suspense, lazy } from 'react'; 
+import React, { useState, useCallback, Suspense, lazy, useEffect } from 'react'; 
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { restoreSession } from './api/client';
 import NotificationContext from './context/NotificationContext';
 import NotificationModal from './components/NotificationModal/NotificationModal';
 import HomePage from './pages/HomePage/HomePage';
@@ -27,6 +28,16 @@ const StudioPage = lazy(() => import('./pages/StudioPage/StudioPage'));
 
 function App() {
   const [notification, setNotification] = useState({ isOpen: false, title: '', message: '', type: 'success' });
+
+  // DECISION (F-AUTH): на старте молча восстанавливаем сессию по refresh-cookie.
+  // Без этого F5 с истёкшим access-токеном рисовал гостевую шапку и 401-ошибки
+  // до того, как интерсептор успевал обновить токен.
+  useEffect(() => {
+    // На самой странице входа восстанавливать нечего: форма уже открыта, а
+    // внезапная авторизация сбила бы переход. Там токен подхватится после submit.
+    if (window.location.pathname.startsWith('/login')) return;
+    restoreSession();
+  }, []);
 
   const showNotification = useCallback(({ title, message, type = 'success' }) => {
     setNotification(prev => {

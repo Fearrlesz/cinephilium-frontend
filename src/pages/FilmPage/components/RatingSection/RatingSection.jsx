@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getAccessToken } from '../../../../api/client';
+import { openLoginPrompt } from '../../../../utils/authPrompt';
 import { communityValue, yourCombined } from '../../../../utils/scoring';
 import usePointerCoarse from '../../hooks/usePointerCoarse';
 import useVibeRating from '../../hooks/useVibeRating';
@@ -24,7 +25,6 @@ export default function RatingSection({
   reloadFilm,
   reloadUsers,
   showNotification,
-  navigate,
   currentUser
 }) {
   const [modalOpen, setModalOpen] = useState(false);
@@ -39,8 +39,7 @@ export default function RatingSection({
     setUserRating,
     reloadFilm,
     reloadUsers,
-    showNotification,
-    navigate
+    showNotification
   });
 
   // DECISION: F1-fix — «Ваша» существует только для full. Vibe-only не даёт
@@ -54,12 +53,8 @@ export default function RatingSection({
   );
 
   const requireAuth = () => {
-    showNotification?.({
-      title: 'Доступ запрещён',
-      message: 'Войдите в систему, чтобы оценивать фильмы',
-      type: 'warning'
-    });
-    navigate?.('/login');
+    // F-AUTH: окно входа поверх страницы вместо редиректа на /login.
+    openLoginPrompt('rate');
   };
 
   const openCriteria = () => {
