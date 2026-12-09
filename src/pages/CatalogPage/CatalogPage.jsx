@@ -1,14 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
 import { openLoginPrompt } from '../../utils/authPrompt';
-import { getPosterUrl, handleImgError, PLACEHOLDER } from '../../utils/posterUrl';
 import useModal from '../../hooks/useModal';
+import PosterImage from '../../components/PosterImage/PosterImage';
 import Seo from '../../components/Seo/Seo';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
 import './CatalogPage.css';
 
 const PAGE_SIZE = 20;
+const FACETS_STALE_TIME = 10 * 60_000;
 const SORTS = [
   { value: 'technical', label: 'Техническая' },
   { value: 'vibe', label: 'Вайб' },
@@ -20,6 +23,19 @@ const SORTS = [
 function mergeFilms(prev, next) {
   const seen = new Set(prev.map(film => film._id));
   return [...prev, ...next.filter(film => !seen.has(film._id))];
+}
+
+async function fetchFacets() {
+  const { data } = await api.get('/films/facets');
+  return data || { genres: [], years: { min: null, max: null } };
+}
+
+async function fetchCatalogPage(filters, page) {
+  const { data } = await api.get('/films', { params: { ...filters, page } });
+  return {
+    films: Array.isArray(data?.films) ? data.films : [],
+    pagination: data?.pagination || null
+  };
 }
 
 function CatalogPage() {
@@ -34,24 +50,10 @@ function CatalogPage() {
   const sort = params.get('sort') || 'technical';
   const page = Math.max(1, parseInt(params.get('page'), 10) || 1);
 
-  const [films, setFilms] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState('');
-  const [facets, setFacets] = useState({ genres: [], years: { min: null, max: null } });
-
   const [queryDraft, setQueryDraft] = useState(q);
   const [yearFromDraft, setYearFromDraft] = useState(yearFrom);
   const [yearToDraft, setYearToDraft] = useState(yearTo);
   const inputRef = useRef(null);
-  const loadedPageRef = useRef(0);
-  const aliveRef = useRef(true);
-
-  const filterKey = useMemo(
-    () => [q, genre, yearFrom, yearTo, rated, sort].join('|'),
-    [q, genre, yearFrom, yearTo, rated, sort]
-  );
 
   const baseParams = useMemo(() => {
     const next = { limit: PAGE_SIZE, sort };
@@ -63,13 +65,56 @@ function CatalogPage() {
     return next;
   }, [q, genre, yearFrom, yearTo, rated, sort]);
 
-  useEffect(() => {
-    aliveRef.current = true;
-    api.get('/films/facets')
-      .then(res => { if (aliveRef.current) setFacets(res.data || { genres: [], years: {} }); })
-      .catch(() => {});
-    return () => { aliveRef.current = false; };
-  }, []);
+  // DECISION: фасеты — справочник, который меняется раз в сутки. Держим их
+  // 10 минут и не перезапрашиваем при монтировании (refetchOnMount: false):
+  // возврат в каталог не должен стоить ни одного сетевого запроса.
+  const facetsQuery = useQuery({
+    queryKey: queryKeys.facets,
+    queryFn: fetchFacets,
+    staleTime: FACETS_STALE_TIME,
+    refetchOnMount: false
+  });
+
+  // DECISION: одна infinite-query на фильтры, а не на страницу. Ключ не
+  // содержит page, поэтому возврат из фильма берёт страницы из кэша и рисует
+  // каталог мгновенно, а ScrollToTop восстанавливает позицию по готовому DOM.
+  // ?page=N в URL по-прежнему deep-link: эффект ниже догружает недостающие
+  // страницы 1..N (из кэша — без сети).
+  const catalogQuery = useInfiniteQuery({
+    queryKey: queryKeys.catalog(baseParams),
+    queryFn: ({ pageParam }) => fetchCatalogPage(baseParams, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: last => {
+      const pagination = last?.pagination;
+      return pagination && pagination.page < pagination.pages ? pagination.page + 1 : undefined;
+    },
+    // Смена фильтров не должна мигать скелетоном: пока грузится новая выдача,
+    // показываем предыдущую.
+    placeholderData: keepPreviousData,
+    // 5 минут: «назад из фильма» и повторный вход с теми же фильтрами не
+    // должны стоить ни одного запроса (актуальность каталога не критична).
+    staleTime: 5 * 60_000
+  });
+
+  const films = useMemo(() => {
+    const pages = catalogQuery.data?.pages || [];
+    return pages.reduce((acc, page) => mergeFilms(acc, page.films), []);
+  }, [catalogQuery.data]);
+
+  const lastPage = catalogQuery.data?.pages?.[catalogQuery.data.pages.length - 1];
+  const total = lastPage?.pagination?.total ?? films.length;
+  const loading = !catalogQuery.data && catalogQuery.isPending;
+  const loadingMore = catalogQuery.isFetchingNextPage;
+  // Пока показана выдача предыдущих фильтров, «ещё» жать нельзя: номер
+  // следующей страницы считался бы от чужого pageParam (skip страниц 1..N).
+  const isPlaceholderData = catalogQuery.isPlaceholderData;
+  const error = catalogQuery.isFetchNextPageError
+    ? 'Не удалось загрузить ещё. Попробуйте позже. Упс...'
+    : catalogQuery.error
+      ? 'Не удалось загрузить каталог. Попробуйте позже. Сорян...'
+      : '';
+
+  const facets = facetsQuery.data || { genres: [], years: { min: null, max: null } };
 
   useEffect(() => { setQueryDraft(q); }, [q]);
   useEffect(() => { setYearFromDraft(yearFrom); }, [yearFrom]);
@@ -79,42 +124,22 @@ function CatalogPage() {
     if (params.get('focus') === 'search') inputRef.current?.focus();
   }, [params]);
 
-  // Смена фильтров сбрасывает page в URL, но сам loadedPageRef нужно
-  // обнулить до загрузки: иначе страница 1 после фильтра останется старой.
+  // Deep-link ?page=N: догружаем последовательно, по одной странице за рендер.
+  // Если страницы уже в кэше, цикл не делает ни одного запроса.
+  const loadedPages = catalogQuery.data?.pages.length || 0;
   useEffect(() => {
-    loadedPageRef.current = 0;
-  }, [filterKey]);
+    if (!catalogQuery.data) return;
+    // isFetchNextPageError: не зацикливаемся на недоступной странице — иначе
+    // каждая смена состояния запроса снова дёргала бы fetchNextPage.
+    if (catalogQuery.isFetchNextPageError) return;
+    if (loadedPages >= page || catalogQuery.isFetchingNextPage) return;
+    catalogQuery.fetchNextPage();
+  }, [page, loadedPages, catalogQuery.data, catalogQuery.isFetchingNextPage, catalogQuery.isFetchNextPageError, catalogQuery.fetchNextPage]);
 
-  // DECISION: deep-link ?page=N открывает именно эту страницу. Раньше каталог
-  // последовательно грузил 1..N, чтобы «Загрузить ещё» не дублировал фильмы;
-  // теперь total приходит в pagination, а loadedPageRef защищает от повторной
-  // загрузки после loadMore.
   useEffect(() => {
-    if (loadedPageRef.current === page) return undefined;
-
-    let alive = true;
-    setLoading(true);
-    setError('');
-
-    api.get('/films', { params: { ...baseParams, page } })
-      .then(response => {
-        if (!alive) return;
-        const list = Array.isArray(response.data?.films) ? response.data.films : [];
-        setFilms(list);
-        setTotal(response.data?.pagination?.total ?? list.length);
-        loadedPageRef.current = page;
-      })
-      .catch(err => {
-        if (!alive) return;
-        console.error('Ошибка каталога:', err);
-        setError('Не удалось загрузить каталог. Попробуйте позже. Сорян...');
-      })
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-
-    return () => { alive = false; };
-  }, [filterKey, page, baseParams]);
+    // Ошибка каталога уже показана; в консоль — только для диагностики.
+    if (catalogQuery.error) console.error('Ошибка каталога:', catalogQuery.error);
+  }, [catalogQuery.error]);
 
   const updateParam = useCallback((name, value) => {
     const next = new URLSearchParams(params);
@@ -138,22 +163,20 @@ function CatalogPage() {
   const resetFilters = () => setParams(new URLSearchParams());
 
   const loadMore = async () => {
-    if (loadingMore || loading || films.length >= total) return;
-    const nextPage = page + 1;
-    setLoadingMore(true);
+    if (loadingMore || loading || isPlaceholderData || films.length >= total) return;
     try {
-      const { data } = await api.get('/films', { params: { ...baseParams, page: nextPage } });
-      setFilms(prev => mergeFilms(prev, Array.isArray(data?.films) ? data.films : []));
-      setTotal(data?.pagination?.total ?? total);
-      loadedPageRef.current = nextPage;
-      const next = new URLSearchParams(params);
-      next.set('page', String(nextPage));
-      setParams(next);
+      const result = await catalogQuery.fetchNextPage();
+      const pages = result.data?.pages || [];
+      const lastLoaded = pages[pages.length - 1]?.pagination?.page;
+      if (lastLoaded) {
+        // URL хранит только «докуда дочитали»; сама выдача — в кэше query.
+        const next = new URLSearchParams(params);
+        next.set('page', String(lastLoaded));
+        setParams(next);
+      }
     } catch (err) {
+      // Текст ошибки выводится из состояния запроса (isFetchNextPageError).
       console.error('Ошибка догрузки каталога:', err);
-      setError('Не удалось загрузить ещё. Попробуйте позже. Упс...');
-    } finally {
-      setLoadingMore(false);
     }
   };
 
@@ -393,7 +416,13 @@ function CatalogPage() {
               return (
                 <Link to={`/film/${film._id}`} key={film._id} className="catalog-card">
                   <div className="catalog-poster">
-                    <img src={getPosterUrl(film.poster)} alt={film.title} loading="lazy" onError={handleImgError} />
+                    <PosterImage
+                      poster={film.poster}
+                      posterColor={film.posterColor}
+                      alt={film.title}
+                      size="w342"
+                      sizes="(max-width: 620px) 45vw, 200px"
+                    />
                   </div>
                   <div className="catalog-card-title">{film.title}</div>
                   <div className="catalog-card-meta">
@@ -409,7 +438,12 @@ function CatalogPage() {
 
           <div className="catalog-more">
             {films.length < total ? (
-              <button type="button" className="btn-ghost" onClick={loadMore} disabled={loadingMore}>
+              <button
+                type="button"
+                className="btn-ghost"
+                onClick={loadMore}
+                disabled={loadingMore || isPlaceholderData}
+              >
                 {loadingMore ? 'Загрузка…' : 'Загрузить ещё'}
               </button>
             ) : (
@@ -453,10 +487,14 @@ function CatalogPage() {
               <div className="catalog-tmdb-list">
                 {tmdbResults.map(item => (
                   <div key={item.tmdbId} className="catalog-tmdb-row">
-                    <img
-                      src={item.posterPath ? getPosterUrl(`https://image.tmdb.org/t/p/w92${item.posterPath}`) : PLACEHOLDER}
+                    <PosterImage
+                      poster={item.posterPath}
                       alt={item.title}
-                      onError={handleImgError}
+                      size="w92"
+                      sizes="92px"
+                      width={92}
+                      height={138}
+                      loading="eager"
                     />
                     <div className="catalog-tmdb-info">
                       <strong>{item.title}</strong>

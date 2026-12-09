@@ -1,13 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNotification } from '../../context/NotificationContext';
 import useActivityEvents from '../../hooks/useActivityEvents';
 import Seo from '../../components/Seo/Seo';
 import { buildMovieJsonLd, buildReviewJsonLd, filmOgImage, truncateDescription } from '../../utils/seo';
 import api from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
+import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import { getGrade, formatVibe } from '../../utils/scoring';
-import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import { getPosterUrl } from '../../utils/posterUrl';
+import PosterImage from '../../components/PosterImage/PosterImage';
+import usePreloadImage from '../../hooks/usePreloadImage';
 import { normalizeCredit, normalizeCredits, normalizeStudios, splitCredits } from '../../utils/credits';
 import FilmInfo from './components/FilmInfo/FilmInfo';
 import FilmActions from './components/FilmActions/FilmActions';
@@ -16,13 +21,20 @@ import CommentsSection from './components/CommentsSection/CommentsSection';
 import ReviewsSection from './components/ReviewsSection/ReviewsSection';
 import UsersList from './components/UsersList/UsersList';
 import Credits from './components/Credits/Credits';
-import useFilmData from './hooks/useFilmData';
+import useFilmData, { fetchFilmPage } from './hooks/useFilmData';
 import RatingDetailsModal from '../../components/RatingDetailsModal/RatingDetailsModal';
 import useModal from '../../hooks/useModal';
 import './FilmPage.css';
 
-function FilmPageSkeleton() {
-  return (
+// Бэкдроп — LCP-элемент страницы: предзагружаем его сразу, как только
+// стал известен путь. Отдельный компонент, потому что хук нельзя вызывать
+// после ранних return'ов FilmPage.
+function BackdropPreload({ href }) {
+  usePreloadImage({ href });
+  return null;
+}
+
+function FilmPageSkeleton() {  return (
     <div className="film-page film-page--skeleton" aria-busy="true" aria-label="Загрузка фильма">
       <section className="film-hero">
         <div className="film-hero-in">
@@ -53,51 +65,90 @@ function FilmPageSkeleton() {
   );
 }
 
+/**
+ * Страница фильма. Внешний компонент отвечает только за один запрос-бандл:
+ * до его ответа показывается скелетон, после — FilmPageContent.
+ *
+ * DECISION: бандл (GET /films/:id/page) грузится здесь, а не в FilmPageContent,
+ * потому что content монтируется уже с готовыми данными. Так его useInfiniteQuery
+ * получают initialData из бандла и не дублируют запрос первой страницы.
+ * Возврат на уже открытый фильм (gcTime 10 мин) отдаёт кэш без сети и мигания
+ * скелетона.
+ */
 function FilmPage() {
   const { id } = useParams();
+
+  const pageQuery = useQuery({
+    queryKey: queryKeys.filmPage(id),
+    queryFn: () => fetchFilmPage(id),
+    enabled: Boolean(id)
+  });
+
+  if (pageQuery.isLoading) return <FilmPageSkeleton />;
+
+  if (pageQuery.error && !pageQuery.data) {
+    return (
+      <div className="film-page film-load-state">
+        <p className="film-load-error" role="alert">
+          {getErrorMessage(pageQuery.error, 'Не удалось загрузить фильм. Попробуйте обновить страницу.')}
+        </p>
+        <button type="button" className="btn-ghost" onClick={() => pageQuery.refetch()}>
+          Повторить
+        </button>
+      </div>
+    );
+  }
+
+  if (!pageQuery.data) return <div className="error">Фильм не найден</div>;
+
+  return (
+    <FilmPageContent
+      key={pageQuery.data.film?._id || id}
+      id={id}
+      bundle={pageQuery.data}
+    />
+  );
+}
+
+function FilmPageContent({ id, bundle }) {
   const { showNotification } = useNotification();
-  const { addEvent } = useActivityEvents();
+  const queryClient = useQueryClient();
+  // Ленту здесь только дополняем локально — GET /events странице не нужен.
+  const { addEvent } = useActivityEvents({ enabled: false });
   const [selectedRating, setSelectedRating] = useState(null);
   const [showUsersModal, setShowUsersModal] = useState(false);
   const usersModalRef = useModal(() => setShowUsersModal(false), showUsersModal);
 
   const {
     film,
-    loading,
+    viewer,
     errors,
     userRating,
     setUserRating,
+    updateViewer,
     filmUsers,
-    setFilmUsers,
     filmUsersPagination,
-    comments,
-    setComments,
-    commentsPagination,
-    reviews,
-    setReviews,
-    reviewsPagination,
-    loadingMore,
-    currentUser,
-    loadFilm,
-    loadFilmUsers,
+    loadingMoreFilmUsers,
     loadMoreFilmUsers,
-    loadComments,
+    comments,
+    commentsPagination,
+    loadingMoreComments,
     loadMoreComments,
-    loadReviews,
+    reviews,
+    reviewsPagination,
+    loadingMoreReviews,
     loadMoreReviews,
-    loadCurrentUser
-  } = useFilmData(id);
+    currentUser,
+    reloadFilm,
+    reloadUsers,
+    likeComment,
+    likeReview,
+    addComment: submitComment,
+    addReview: submitReview
+  } = useFilmData(id, bundle);
 
   // Заголовок и метаданные ставит <Seo /> ниже: до ответа API он не рендерится,
   // поэтому вкладка не мигает «undefined», а старые og:* не остаются в <head>.
-
-  useEffect(() => {
-    loadFilm();
-    loadFilmUsers();
-    loadComments();
-    loadReviews();
-    loadCurrentUser();
-  }, [id]);
 
   const addComment = async (text) => {
     if (!localStorage.getItem('token')) {
@@ -109,8 +160,7 @@ function FilmPage() {
     try {
       // DECISION: API-CONTRACT.md описывает { targetType, targetId, text }, но
       // работающий код и бэкенд используют { filmId, text }. Верил коду.
-      await api.post('/comments', { filmId: id, text });
-      await loadComments();
+      await submitComment(text);
       if (currentUser && film) {
         await addEvent({
           type: 'comment',
@@ -155,14 +205,13 @@ function FilmPage() {
     openLoginPrompt('watch');
   };
 
-  const likeComment = async (commentId) => {
+  const handleLikeComment = async (commentId) => {
     if (!localStorage.getItem('token')) {
       openLoginPrompt('like');
       return;
     }
     try {
-      await api.post(`/comments/${commentId}/like`);
-      await loadComments();
+      await likeComment(commentId);
     } catch (err) {
       showNotification({ title: 'Ошибка', message: err.response?.data?.error || 'Не удалось поставить лайк', type: 'error' });
     }
@@ -176,13 +225,7 @@ function FilmPage() {
     try {
       // DECISION: F3/7 — ratingId убран: по B4 сервер сам берёт Rating
       // пользователя. isSpoiler — B4, булево в теле POST /api/reviews.
-      await api.post('/reviews', {
-        filmId: id,
-        title,
-        text,
-        isSpoiler: Boolean(isSpoiler)
-      });
-      await loadReviews();
+      await submitReview({ title, text, isSpoiler: Boolean(isSpoiler) });
       if (currentUser && film) {
         await addEvent({
           type: 'review',
@@ -214,20 +257,24 @@ function FilmPage() {
 
   // F3/2A: после сохранения полной оценки из модалки ReviewsSection
   // обновляем film.userRating и список оценивших, чтобы гейт снялся без reload.
+  // setUserRating правит кэш бандла оптимистично, reload* — фоновое
+  // подтверждение сервером (данные уже есть, скелетон не показывается).
   const handleRatingSaved = (rating) => {
     setUserRating(rating);
-    loadFilm({ silent: true });
-    loadFilmUsers();
+    reloadFilm();
+    reloadUsers();
+    // Оценка меняет средние — топ на главной помечаем устаревшим. Каталог не
+    // трогаем: его 5-минутный кэш специально переживает возврат «назад».
+    queryClient.invalidateQueries({ queryKey: ['top'] });
   };
 
-  const likeReview = async (reviewId) => {
+  const handleLikeReview = async (reviewId) => {
     if (!localStorage.getItem('token')) {
       openLoginPrompt('like');
       return;
     }
     try {
-      await api.post(`/reviews/${reviewId}/like`);
-      await loadReviews();
+      await likeReview(reviewId);
     } catch (err) {
       showNotification({ title: 'Ошибка', message: err.response?.data?.error || 'Не удалось поставить лайк', type: 'error' });
     }
@@ -247,20 +294,10 @@ function FilmPage() {
     }
   };
 
-  if (loading) return <FilmPageSkeleton />;
-  if (errors.film && !film) {
-    return (
-      <div className="film-page film-load-state">
-        <p className="film-load-error" role="alert">{errors.film}</p>
-        <button type="button" className="btn-ghost" onClick={() => loadFilm()}>
-          Повторить
-        </button>
-      </div>
-    );
-  }
+  // FilmPageContent рендерится только с готовым бандлом, поэтому здесь нет
+  // собственного «загрузка/ошибка» состояния — оно живёт во внешнем FilmPage.
   if (!film) return <div className="error">Фильм не найден</div>;
 
-  const posterUrl = getPosterUrl(film.poster);
   // DECISION: фон hero — только широкий кадр из TMDB, без fallback на постер:
   // вертикальный постер в роли фона выглядит как растянутая картинка.
   // Предпочитаем кадр без языка (обычно без надписей), иначе первый доступный.
@@ -302,6 +339,7 @@ function FilmPage() {
         jsonLd={[movieJsonLd, ...reviewJsonLd]}
       />
       <section className={`film-hero ${hasBackdrop ? '' : 'no-image'}`}>
+        {hasBackdrop && <BackdropPreload href={backdropUrl} />}
         <div
           className={`film-hero-bd ${hasBackdrop ? 'has-image' : ''}`}
           style={hasBackdrop ? { backgroundImage: `url("${backdropUrl}")` } : undefined}
@@ -311,7 +349,14 @@ function FilmPage() {
         <div className="film-hero-in">
           <div className="film-poster-col">
             <div className="film-poster">
-              <img src={posterUrl} alt={film.title} onError={handleImgError} />
+              <PosterImage
+                poster={film.poster}
+                posterColor={film.posterColor}
+                alt={film.title}
+                size="w500"
+                sizes="(max-width: 620px) 60vw, 300px"
+                priority
+              />
             </div>
           </div>
 
@@ -320,14 +365,16 @@ function FilmPage() {
               film={film}
               userRating={userRating}
               setUserRating={setUserRating}
-              reloadFilm={loadFilm}
-              reloadUsers={loadFilmUsers}
+              reloadFilm={reloadFilm}
+              reloadUsers={reloadUsers}
               showNotification={showNotification}
               currentUser={currentUser}
             />
 
             <FilmActions
               film={film}
+              viewer={viewer}
+              onViewerChange={updateViewer}
               currentUser={currentUser}
               onRequireAuth={requireAuth}
             />
@@ -361,14 +408,14 @@ function FilmPage() {
           <ReviewsSection
             reviews={reviews}
             reviewsPagination={reviewsPagination}
-            loadingMore={loadingMore.reviews}
+            loadingMore={loadingMoreReviews}
             onLoadMoreReviews={loadMoreReviews}
             error={errors.reviews}
             currentUser={currentUser}
             film={film}
             userRating={userRating}
             onAddReview={addReview}
-            onLikeReview={likeReview}
+            onLikeReview={handleLikeReview}
             onRatingSaved={handleRatingSaved}
             showNotification={showNotification}
           />
@@ -376,13 +423,13 @@ function FilmPage() {
           <CommentsSection
             comments={comments}
             commentsPagination={commentsPagination}
-            loadingMore={loadingMore.comments}
+            loadingMore={loadingMoreComments}
             onLoadMoreComments={loadMoreComments}
             error={errors.comments}
             currentUser={currentUser}
             film={film}
             onAddComment={addComment}
-            onLikeComment={likeComment}
+            onLikeComment={handleLikeComment}
             onRate={scrollToRating}
           />
         </div>
@@ -514,9 +561,9 @@ function FilmPage() {
                     type="button"
                     className="link-btn"
                     onClick={loadMoreFilmUsers}
-                    disabled={loadingMore.filmUsers}
+                    disabled={loadingMoreFilmUsers}
                   >
-                    {loadingMore.filmUsers ? 'Загрузка…' : 'Показать ещё'}
+                    {loadingMoreFilmUsers ? 'Загрузка…' : 'Показать ещё'}
                   </button>
                 )}
               </div>

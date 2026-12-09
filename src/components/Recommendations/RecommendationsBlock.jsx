@@ -1,12 +1,15 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchRecommendations,
   fetchRecommendationDetail,
   sendRecommendationFeedback,
   undoRecommendationFeedback
 } from '../../api/recommendations';
-import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import { queryKeys } from '../../api/queryKeys';
+import useCurrentUser from '../../hooks/useCurrentUser';
+import PosterImage from '../PosterImage/PosterImage';
 import './RecommendationsBlock.css';
 
 const CONFIDENCE_WORDS = {
@@ -144,38 +147,40 @@ function Detail({ data, loading, error }) {
 }
 
 function RecommendationsBlock() {
-  const [state, setState] = useState('loading');
-  const [items, setItems] = useState([]);
-  const [meta, setMeta] = useState(null);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
+  const { isAuthenticated } = useCurrentUser();
   const [expandedId, setExpandedId] = useState(null);
   const [details, setDetails] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [undo, setUndo] = useState(null);
-  const mounted = useRef(true);
+  const [actionError, setActionError] = useState('');
 
-  useEffect(() => () => { mounted.current = false; }, []);
+  // DECISION: рекомендации — персональный, но дорогой серверный расчёт. Держим
+  // их в общем кэше 5 минут: возврат на главную не пересчитывает «Кадрика».
+  // Кэш чистится authSync при смене пользователя, поэтому чужие рекомендации
+  // не показываются. Для гостя запрос вообще не уходит (раньше был 401).
+  const recQuery = useQuery({
+    queryKey: queryKeys.recommendations,
+    queryFn: () => fetchRecommendations({ limit: 8 }),
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+    retry: false
+  });
 
-  const load = useCallback(async () => {
-    try {
-      setError('');
-      const data = await fetchRecommendations({ limit: 8 });
-      if (!mounted.current) return;
-      setItems(Array.isArray(data.items) ? data.items : []);
-      setMeta(data.meta || null);
-      setState('ready');
-    } catch (err) {
-      if (!mounted.current) return;
-      if (err?.response?.status === 401) {
-        setState('guest');
-        return;
-      }
-      setError(err?.response?.data?.error || 'Не удалось загрузить рекомендации');
-      setState('error');
-    }
-  }, []);
-
-  useEffect(() => { load(); }, [load]);
+  const items = recQuery.data?.items ?? [];
+  const meta = recQuery.data?.meta ?? null;
+  const isGuest = !isAuthenticated || recQuery.error?.response?.status === 401;
+  const state = isGuest
+    ? 'guest'
+    : recQuery.isPending
+      ? 'loading'
+      : recQuery.isError
+        ? 'error'
+        : 'ready';
+  const error = actionError
+    || (recQuery.isError
+      ? recQuery.error?.response?.data?.error || 'Не удалось загрузить рекомендации'
+      : '');
 
   const toggleExplain = async (filmId) => {
     if (expandedId === filmId) {
@@ -187,10 +192,8 @@ function RecommendationsBlock() {
     setDetails((current) => ({ ...current, [filmId]: { loading: true } }));
     try {
       const data = await fetchRecommendationDetail(filmId);
-      if (!mounted.current) return;
       setDetails((current) => ({ ...current, [filmId]: { data } }));
     } catch (err) {
-      if (!mounted.current) return;
       setDetails((current) => ({
         ...current,
         [filmId]: { error: err?.response?.data?.error || 'Не удалось получить объяснение' }
@@ -203,16 +206,18 @@ function RecommendationsBlock() {
     setBusyId(item.filmId);
     try {
       await sendRecommendationFeedback(item.filmId, action);
-      if (!mounted.current) return;
-      setError('');
-      setItems((current) => current.filter((entry) => entry.filmId !== item.filmId));
+      setActionError('');
+      // Оптимистично убираем карточку из кэша: сервер уже принял реакцию.
+      queryClient.setQueryData(queryKeys.recommendations, (current) => (current ? {
+        ...current,
+        items: (current.items || []).filter((entry) => entry.filmId !== item.filmId)
+      } : current));
       setUndo({ filmId: item.filmId, title: item.title });
       if (expandedId === item.filmId) setExpandedId(null);
     } catch (err) {
-      if (!mounted.current) return;
-      setError(err?.response?.data?.error || 'Не удалось сохранить реакцию');
+      setActionError(err?.response?.data?.error || 'Не удалось сохранить реакцию');
     } finally {
-      if (mounted.current) setBusyId(null);
+      setBusyId(null);
     }
   };
 
@@ -220,13 +225,10 @@ function RecommendationsBlock() {
     if (!undo) return;
     try {
       await undoRecommendationFeedback(undo.filmId);
-      if (!mounted.current) return;
       setUndo(null);
-      setState('loading');
-      await load();
+      await recQuery.refetch();
     } catch (err) {
-      if (!mounted.current) return;
-      setError(err?.response?.data?.error || 'Не удалось вернуть фильм');
+      setActionError(err?.response?.data?.error || 'Не удалось вернуть фильм');
     }
   };
 
@@ -244,7 +246,7 @@ function RecommendationsBlock() {
 
       {state === 'error' && (
         <div className="rec-placeholder">
-          {error} <button type="button" className="rec-link-button" onClick={() => { setState('loading'); load(); }}>
+          {error} <button type="button" className="rec-link-button" onClick={() => recQuery.refetch()}>
             Повторить
           </button>
         </div>
@@ -278,7 +280,13 @@ function RecommendationsBlock() {
             return (
               <li key={item.filmId} className="rec-item">
                 <Link to={`/film/${item.filmId}`} className="rec-poster">
-                  <img src={getPosterUrl(item.posterPath)} alt={item.title} loading="lazy" onError={handleImgError} />
+                  <PosterImage
+                    poster={item.posterPath}
+                    posterColor={item.posterColor}
+                    alt={item.title}
+                    size="w185"
+                    sizes="(max-width: 620px) 25vw, 120px"
+                  />
                 </Link>
 
                 <div className="rec-main">

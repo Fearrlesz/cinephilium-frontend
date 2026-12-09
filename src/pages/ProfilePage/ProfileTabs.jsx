@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import api from '../../api/client';
-import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import { queryKeys } from '../../api/queryKeys';
+import PosterImage from '../../components/PosterImage/PosterImage';
 import { getScoreColor } from '../../utils/constants';
 import { formatDate } from '../../utils/ratingUtils';
 import { formatVibe } from '../../utils/scoring';
@@ -21,77 +23,67 @@ export const PROFILE_TABS = [
   { key: 'achievements', label: 'Достижения' },
 ];
 
+/**
+ * Бесконечный список вкладки профиля на react-query.
+ *
+ * ДО: локальный state + api.get на page 1 при каждом монтировании вкладки,
+ * «Загрузить ещё» дописывал массив вручную. Переключение вкладки туда-обратно
+ * каждый раз ходило в сеть.
+ *
+ * ПОСЛЕ: useInfiniteQuery с ключом ['profileList', endpoint, pageSize]. Кэш
+ * живёт 60 секунд, поэтому возврат на вкладку мгновенный, а «Загрузить ещё»
+ * докидывает следующую страницу. 404 (скрытый раздел) — не ошибка, а «hidden».
+ *
+ * Контракт возврата сохранён, чтобы компоненты вкладок не менялись.
+ */
 function usePagedList(endpoint, pageSize) {
-  const [items, setItems] = useState([]);
-  const [pagination, setPagination] = useState(null);
-  const [loading, setLoading] = useState(Boolean(endpoint));
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState('');
-  const [hidden, setHidden] = useState(false);
-
-  useEffect(() => {
-    if (!endpoint) {
-      setLoading(false);
-      return undefined;
-    }
-
-    let cancelled = false;
-    setItems([]);
-    setPagination(null);
-    setLoading(true);
-    setError('');
-    setHidden(false);
-
-    api.get(endpoint, { params: { page: 1, limit: pageSize } })
-      .then(response => {
-        if (cancelled) return;
-        setItems(response.data?.items || []);
-        setPagination(response.data?.pagination || null);
-      })
-      .catch(err => {
-        if (cancelled) return;
-        if (err.response?.status === 404) {
-          setHidden(true);
-        } else {
-          setError(
-            err.response?.data?.error?.message
-              || err.response?.data?.error
-              || 'Не удалось загрузить раздел'
-          );
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [endpoint, pageSize]);
-
-  const loadMore = useCallback(async () => {
-    const currentPage = Number(pagination?.page) || 0;
-    const pages = Number(pagination?.pages) || 1;
-    if (!endpoint || loadingMore || currentPage >= pages) return;
-
-    setLoadingMore(true);
-    setError('');
-    try {
+  const listQuery = useInfiniteQuery({
+    queryKey: queryKeys.profileList(endpoint, pageSize),
+    queryFn: async ({ pageParam }) => {
       const response = await api.get(endpoint, {
-        params: { page: currentPage + 1, limit: pageSize },
+        params: { page: pageParam, limit: pageSize }
       });
-      setItems(current => [...current, ...(response.data?.items || [])]);
-      setPagination(response.data?.pagination || null);
-    } catch (err) {
-      setError(
-        err.response?.data?.error?.message
-          || err.response?.data?.error
-          || 'Не удалось загрузить ещё'
-      );
-    } finally {
-      setLoadingMore(false);
-    }
-  }, [endpoint, loadingMore, pageSize, pagination]);
+      return {
+        items: response.data?.items || [],
+        pagination: response.data?.pagination || null
+      };
+    },
+    enabled: Boolean(endpoint),
+    initialPageParam: 1,
+    getNextPageParam: last => {
+      const pagination = last?.pagination;
+      return pagination && pagination.page < pagination.pages ? pagination.page + 1 : undefined;
+    },
+    staleTime: 60_000,
+    retry: (failureCount, error) => (
+      error?.response?.status !== 404 && failureCount < 1
+    )
+  });
 
-  return { items, pagination, loading, loadingMore, error, hidden, loadMore };
+  const items = useMemo(
+    () => (listQuery.data?.pages || []).flatMap(page => page.items),
+    [listQuery.data]
+  );
+  const lastPage = listQuery.data?.pages?.[listQuery.data.pages.length - 1];
+  const pagination = lastPage?.pagination || null;
+  const hidden = listQuery.error?.response?.status === 404;
+  const error = listQuery.error && !hidden
+    ? (
+      listQuery.error.response?.data?.error?.message
+      || listQuery.error.response?.data?.error
+      || 'Не удалось загрузить раздел'
+    )
+    : '';
+
+  return {
+    items,
+    pagination,
+    loading: Boolean(endpoint) && listQuery.isPending,
+    loadingMore: listQuery.isFetchingNextPage,
+    error,
+    hidden,
+    loadMore: listQuery.fetchNextPage
+  };
 }
 
 function TabSkeleton({ variant = 'rows', count = 3 }) {
@@ -189,7 +181,7 @@ function RatingsTab({ userId, isOwnProfile }) {
             const score = isVibe
               ? null
               : (rating.combinedScore ?? rating.technicalScore);
-            const poster = getPosterUrl(film.poster || film.posterUrl);
+            const poster = film.poster || film.posterUrl;
 
             return (
               <Link
@@ -197,12 +189,13 @@ function RatingsTab({ userId, isOwnProfile }) {
                 to={`/film/${filmId}`}
                 key={rating.id || `${filmId}-${rating.createdAt}`}
               >
-                <img
+                <PosterImage
                   className="profile-rating-poster"
-                  src={poster}
+                  poster={poster}
+                  posterColor={film.posterColor}
                   alt={title}
-                  loading="lazy"
-                  onError={handleImgError}
+                  size="w185"
+                  sizes="(max-width: 620px) 30vw, 150px"
                 />
                 <span className="profile-rating-title">{title}</span>
                 {film.year && <span className="profile-rating-year">{film.year}</span>}

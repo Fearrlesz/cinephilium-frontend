@@ -1,0 +1,16 @@
+/* Плейсхолдер постера: фон красит posterColor, картинка проявляется поверх.
+   Анимация только opacity — по дизайн-системе. */
+.poster-img {
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.poster-img.is-loaded {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .poster-img {
+    transition: none;
+  }
+}
