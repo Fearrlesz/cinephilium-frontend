@@ -1,96 +1,84 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
 import Seo from '../../components/Seo/Seo';
 import { absoluteUrl } from '../../utils/seo';
 import ProfileCard from './ProfileCard';
 import ProfileTabs from './ProfileTabs';
 import './ProfilePage.css';
 
+async function fetchProfile(userId) {
+  const { data } = await api.get(`/users/${userId}`);
+  return { user: data?.user || null };
+}
+
+/**
+ * Профиль (свой и публичный).
+ *
+ * DECISION: карточка профиля живёт в общем кэше (['profile', id], 60 секунд).
+ * Приватность/закреплённое достижение/счётчики патчим прямо в кэш, а не в
+ * локальный state — тогда вкладки и шапка читают один источник и переключение
+ * вкладок назад не требует сети.
+ */
 function ProfileView({ userId, isOwnProfile, initialUser = null }) {
-  const [user, setUser] = useState(initialUser);
-  const [loading, setLoading] = useState(!initialUser);
-  const [error, setError] = useState('');
+  const queryClient = useQueryClient();
 
-  useEffect(() => {
-    if (initialUser) {
-      setUser(initialUser);
-      setLoading(false);
-      setError('');
-      return undefined;
-    }
+  const profileQuery = useQuery({
+    queryKey: queryKeys.profile(userId),
+    queryFn: () => fetchProfile(userId),
+    enabled: Boolean(userId),
+    initialData: initialUser ? { user: initialUser } : undefined,
+    staleTime: 60_000
+  });
 
-    if (!userId) {
-      setLoading(false);
-      setError('Профиль не найден');
-      return undefined;
-    }
+  const user = profileQuery.data?.user || null;
 
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-
-    api.get(`/users/${userId}`)
-      .then(response => {
-        if (cancelled) return;
-        setUser(response.data?.user || null);
-      })
-      .catch(err => {
-        if (cancelled) return;
-        setError(
-          err.response?.status === 404
-            ? 'Пользователь не найден'
-            : 'Не удалось загрузить профиль'
-        );
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [userId, initialUser]);
+  const patchUser = useCallback(updater => {
+    if (!userId) return;
+    queryClient.setQueryData(queryKeys.profile(userId), current => (
+      current?.user ? { ...current, user: updater(current.user) } : current
+    ));
+  }, [queryClient, userId]);
 
   const handlePrivacyChange = useCallback((field, value) => {
     if (field !== 'hideProfile') return;
-    setUser(current => (
-      current ? { ...current, isHidden: value } : current
-    ));
-  }, []);
+    patchUser(current => ({ ...current, isHidden: value }));
+  }, [patchUser]);
 
   const handlePinnedChange = useCallback(value => {
-    setUser(current => (
-      current ? { ...current, pinnedAchievement: value } : current
-    ));
-  }, []);
+    patchUser(current => ({ ...current, pinnedAchievement: value }));
+  }, [patchUser]);
 
   const handleWatchlistRemoved = useCallback(() => {
-    setUser(current => (
-      current
-        ? {
-            ...current,
-            counters: {
-              ...(current.counters || {}),
-              watchlist: Math.max(0, (current.counters?.watchlist || 0) - 1),
-            },
-          }
-        : current
-    ));
-  }, []);
+    patchUser(current => ({
+      ...current,
+      counters: {
+        ...(current.counters || {}),
+        watchlist: Math.max(0, (current.counters?.watchlist || 0) - 1)
+      }
+    }));
+  }, [patchUser]);
 
   const handleWatchRemoved = useCallback(() => {
-    setUser(current => (
-      current
-        ? {
-            ...current,
-            counters: {
-              ...(current.counters || {}),
-              watches: Math.max(0, (current.counters?.watches || 0) - 1),
-            },
-          }
-        : current
-    ));
-  }, []);
+    patchUser(current => ({
+      ...current,
+      counters: {
+        ...(current.counters || {}),
+        watches: Math.max(0, (current.counters?.watches || 0) - 1)
+      }
+    }));
+  }, [patchUser]);
 
-  if (loading) {
+  if (!userId) {
+    return (
+      <div className="profile-page">
+        <p className="profile-error" role="alert">Профиль не найден</p>
+      </div>
+    );
+  }
+
+  if (profileQuery.isLoading) {
     return (
       <div className="profile-page">
         <div className="profile-skeleton profile-skeleton--card" aria-label="Загрузка">
@@ -104,10 +92,21 @@ function ProfileView({ userId, isOwnProfile, initialUser = null }) {
     );
   }
 
-  if (error || !user) {
+  if (profileQuery.error || !user) {
+    const notFound = profileQuery.error?.response?.status === 404;
+    const message = notFound
+      ? 'Пользователь не найден'
+      : 'Не удалось загрузить профиль';
     return (
       <div className="profile-page">
-        <p className="profile-error" role="alert">{error || 'Профиль не найден'}</p>
+        <p className="profile-error" role="alert">
+          {notFound ? message : `${message}. `}
+          {!notFound && (
+            <button type="button" className="link-btn" onClick={() => profileQuery.refetch()}>
+              Повторить
+            </button>
+          )}
+        </p>
       </div>
     );
   }

@@ -1,63 +1,69 @@
-import { useState, useEffect, useCallback } from 'react';
-import api from '../api/client'; 
-import { getUserIdByNickname, getUserProfileById } from '../api/critics';
-import { CRITIC_NICKNAME, TOP_FILM_TITLES, CRITIC_REVIEWS } from '../utils/mockCriticData';
+import { useQuery } from '@tanstack/react-query';
+import api from '../api/client';
+import { queryKeys } from '../api/queryKeys';
+import { getUserIdByNickname } from '../api/critics';
+import { CRITIC_NICKNAME, CRITIC_REVIEWS } from '../utils/mockCriticData';
 
-export default function useCriticData() { 
-  const [critic, setCritic] = useState(null);
-  const [ratings, setRatings] = useState([]);
-  const [topMovies, setTopMovies] = useState([]);
-  const [reviewPosters, setReviewPosters] = useState({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      // 1. _id по нику
+/**
+ * Данные страницы «Архитектора».
+ *
+ * ДО: lookup по нику → профиль → N запросов GET /films/:id только ради постеров
+ * рецензий (N+1 на каждую рецензию).
+ *
+ * ПОСЛЕ: один query (['critic']) = lookup по нику + один батч `GET /films?ids=…`
+ * (часть 3, лимит 50, сохраняет порядок). Профиль по нику здесь не нужен:
+ * карточка героя показывает только ник/аватар, а `isExclusive` для этой
+ * страницы известен по определению — она и есть страница Архитектора
+ * (CRITIC_NICKNAME === EXCLUSIVE_NICKNAME на бэкенде).
+ *
+ * DECISION: массив ratings из старого профиля больше не приходит (B9/1B:
+ * карточка профиля отдаёт только счётчики), поэтому блока топ-5 фактически не
+ * было — сохраняем пустой topMovies, чтобы не менять разметку страницы.
+ */
+export default function useCriticData() {
+  const criticQuery = useQuery({
+    queryKey: queryKeys.critic,
+    queryFn: async () => {
       const { data: basic } = await getUserIdByNickname(CRITIC_NICKNAME);
 
-      // 2. Полный профиль
-      const { data: profile } = await getUserProfileById(basic._id);
+      const filmIds = CRITIC_REVIEWS
+        .map(review => review.filmId)
+        .filter(Boolean);
 
-      setCritic(profile.user);
-      setRatings(profile.ratings || []);
+      let reviewPosters = {};
+      if (filmIds.length > 0) {
+        const { data: batch } = await api.get('/films', {
+          params: { ids: filmIds.join(',') }
+        });
+        reviewPosters = (batch?.films || []).reduce((acc, film) => {
+          if (film?._id && film.poster) acc[film._id] = film.poster;
+          return acc;
+        }, {});
+      }
 
-      // 3. Топ-5 по названию
-      const byTitle = new Map();
-      (profile.ratings || []).forEach(r => {
-        const title = r.film?.title;
-        if (title) byTitle.set(title, r);
-      });
-      const top = TOP_FILM_TITLES.map(t => byTitle.get(t)).filter(Boolean);
-      setTopMovies(top);
+      return {
+        critic: {
+          id: basic?._id || basic?.id,
+          _id: basic?._id || basic?.id,
+          nickname: basic?.nickname || CRITIC_NICKNAME,
+          avatar: basic?.avatar || null,
+          isExclusive: true
+        },
+        reviewPosters
+      };
+    },
+    staleTime: 10 * 60_000
+  });
 
-      // 4. Постеры для рецензий — параллельно
-      const posterMap = {};
-      await Promise.all(
-        CRITIC_REVIEWS.map(async (rev) => {
-          if (!rev.filmId) return;
-          try {
-            const { data: film } = await api.get(`/films/${rev.filmId}`);
-            if (film?.poster) posterMap[rev.filmId] = film.poster;
-          } catch (e) {
-            /* игнор */
-          }
-        })
-      );
-      setReviewPosters(posterMap);
-    } catch (err) {
-      console.error('Ошибка загрузки критика:', err);
-      setError(err.response?.data?.error || 'Не удалось загрузить данные критика');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  return { critic, ratings, topMovies, reviewPosters, loading, error, refetch: load };
+  return {
+    critic: criticQuery.data?.critic ?? null,
+    ratings: [],
+    topMovies: [],
+    reviewPosters: criticQuery.data?.reviewPosters ?? {},
+    loading: criticQuery.isPending,
+    error: criticQuery.error
+      ? criticQuery.error.response?.data?.error || 'Не удалось загрузить данные критика'
+      : null,
+    refetch: criticQuery.refetch
+  };
 }
