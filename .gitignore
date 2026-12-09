@@ -10,3 +10,6 @@ yarn-error.log*
 
 # Генерируемый дамп всего репозитория (Repomix), не часть исходников.
 repomix-output.xml
+
+# Сырые отчёты Lighthouse: воспроизводятся командой из docs/PERF_BASELINE.md.
+.perf/
