@@ -582,6 +582,39 @@ FilmPage.jsx
   `01/10 ↔ 02/10` без ухода со страницы, hover/focus-пауза, reduced motion,
   skeleton и empty state, 0 ошибок в консоли.
 
+### F12 — рекомендации везде: похожее, гость, карта вкуса (закрыт)
+
+- **Три новых вызова** в `src/api/recommendations.js`:
+  `fetchSimilarFilms(filmId, { limit })` → `GET /api/films/:id/similar`,
+  `fetchGuestRecommendations({ limit })` → `GET /api/recommendations/guest`,
+  `fetchProfileSummary()` → `GET /api/recommendations/profile-summary`.
+  Ключи кэша — `queryKeys.filmSimilar(id)`, `queryKeys.recommendationsGuest`,
+  `queryKeys.profileSummary`.
+- **«Похожее» на странице фильма** — `components/SimilarFilms/SimilarFilms.jsx`,
+  вставлен между `ReviewsSection` и `CommentsSection`. Сетка
+  `auto-fill minmax(132px, 1fr)`, 12 карточек, у каждой одна строка причины
+  (`тот же режиссёр`, `жанр: драма`, `1990-е`). `staleTime` 30 минут. При
+  ошибке или пустом ответе блок не рендерится вовсе, а не показывает пустой
+  заголовок. Переход — обычный `<Link>`, скролл не трогаем.
+- **Гостевая главная** — `RecommendationsBlock` больше не возвращает `null`
+  гостю: при `!isAuthenticated` (и когда `/auth/me` уже ответил) он запрашивает
+  гостевой эндпоинт, рисует компактную сетку постеров с причиной и заголовком
+  «Сейчас в кино». `enabled: !authLoading && !isAuthenticated` — иначе
+  авторизованный на мгновение увидел бы гостевую подборку. Персональная ветка
+  не изменилась, у обеих появилась кнопка «Обновить подборку» (`refetch`) и
+  скелетоны вместо текста «загружаем…».
+- **«Карта вкуса»** — `components/TasteMap/TasteMap.jsx`, в `ProfileView`
+  только при `isOwnProfile`. Три колонки горизонтальных баров (жанры, люди,
+  десятилетия) на чистом CSS, без чарт-библиотек. До 10 оценок — прогресс
+  «Осталось N оценок до персональных рекомендаций» с `role="progressbar"`.
+  Ошибку карты профиль не показывает: карта — украшение, профиль важнее.
+- **«Для вас» в каталоге** — `components/CatalogForYou/CatalogForYou.jsx`,
+  сразу после фильтров и до сетки: горизонтальный ряд из 6 персональных
+  рекомендаций, `overflow-x: auto`, `scroll-snap`. Гостю и при пустом ответе
+  не рендерится, на фильтры не влияет.
+- **Проверка.** `npm run build` с `CI=true` — без warning'ов (177.35 kB JS,
+  28.59 kB CSS gzip); `react-scripts test` — 5 suites / 32 теста зелёные.
+
 ---
 
 ## 6. Контракт бэкенда (фактический)
