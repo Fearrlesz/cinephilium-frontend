@@ -1,12 +1,14 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
+import { queryKeys } from '../../api/queryKeys';
 import ActivityFeed from '../../components/ActivityFeed/ActivityFeed';
 import RecommendationsBlock from '../../components/Recommendations/RecommendationsBlock';
 import useActivityEvents from '../../hooks/useActivityEvents';
 import Seo from '../../components/Seo/Seo';
 import { DEFAULT_DESCRIPTION, defaultOgImage } from '../../utils/seo';
-import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
+import PosterImage from '../../components/PosterImage/PosterImage';
 import './HomePage.css';
 
 const SORTS = [
@@ -15,44 +17,39 @@ const SORTS = [
   { value: 'combined', label: 'Общая' }
 ];
 
+const HOME_SECTION_STALE_TIME = 2 * 60_000;
+
 function HomePage() {
   const [sortType, setSortType] = useState('technical');
-  const [topFilms, setTopFilms] = useState([]);
-  const [topLoading, setTopLoading] = useState(true);
-  const [newFilms, setNewFilms] = useState([]);
-  const [newLoading, setNewLoading] = useState(true);
   const [heroQuery, setHeroQuery] = useState('');
   const { events, loading: eventsLoading } = useActivityEvents();
   const navigate = useNavigate();
 
-  const loadTopFilms = useCallback(async (sort) => {
-    setTopLoading(true);
-    try {
-      const { data } = await api.get('/films/top', { params: { sort, limit: 5 } });
-      setTopFilms(Array.isArray(data?.films) ? data.films : []);
-    } catch (err) {
-      console.error('Ошибка загрузки топа:', err);
-      setTopFilms([]);
-    } finally {
-      setTopLoading(false);
-    }
-  }, []);
+  // DECISION: топ и «новые» — два независимых запроса со staleTime 2 минуты.
+  // keepPreviousData на топе: переключение оси показывает старые карточки, пока
+  // грузится новый срез, вместо прыжка в placeholder.
+  const topQuery = useQuery({
+    queryKey: queryKeys.top(sortType),
+    queryFn: async () => {
+      const { data } = await api.get('/films/top', { params: { sort: sortType, limit: 5 } });
+      return Array.isArray(data?.films) ? data.films : [];
+    },
+    placeholderData: keepPreviousData,
+    staleTime: HOME_SECTION_STALE_TIME
+  });
 
-  useEffect(() => { loadTopFilms(sortType); }, [loadTopFilms, sortType]);
+  const newFilmsKey = React.useMemo(() => queryKeys.catalog({ sort: 'new', limit: 10 }), []);
+  const newQuery = useQuery({
+    queryKey: newFilmsKey,
+    queryFn: async () => {
+      const { data } = await api.get('/films', { params: { sort: 'new', limit: 10 } });
+      return Array.isArray(data?.films) ? data.films : [];
+    },
+    staleTime: HOME_SECTION_STALE_TIME
+  });
 
-  useEffect(() => {
-    let alive = true;
-    api.get('/films', { params: { sort: 'new', limit: 10 } })
-      .then(({ data }) => {
-        if (alive) setNewFilms(Array.isArray(data?.films) ? data.films : []);
-      })
-      .catch(err => {
-        console.error('Ошибка загрузки новинок:', err);
-        if (alive) setNewFilms([]);
-      })
-      .finally(() => { if (alive) setNewLoading(false); });
-    return () => { alive = false; };
-  }, []);
+  const topFilms = topQuery.data || [];
+  const newFilms = newQuery.data || [];
 
   const handleHeroSearch = (event) => {
     event.preventDefault();
@@ -121,7 +118,7 @@ function HomePage() {
           <span className="home-section-meta">по оценкам сообщества</span>
         </div>
 
-        {topLoading ? (
+        {topQuery.isPending ? (
           <div className="home-placeholder">Загрузка топа…</div>
         ) : topFilms.length === 0 ? (
           <div className="home-placeholder">Пока нет оценённых фильмов.</div>
@@ -133,7 +130,14 @@ function HomePage() {
                 <Link to={`/film/${film._id}`} key={film._id} className="home-top-card">
                   <div className="home-top-poster">
                     <span className="home-top-rank">{String(index + 1).padStart(2, '0')}</span>
-                    <img src={getPosterUrl(film.poster)} alt={film.title} onError={handleImgError} />
+                    <PosterImage
+                      poster={film.poster}
+                      posterColor={film.posterColor}
+                      alt={film.title}
+                      size="w342"
+                      priority={index === 0}
+                      sizes="(max-width: 620px) 45vw, 200px"
+                    />
                     <span className={`home-top-score${Number.isFinite(value) ? '' : ' is-empty'}`}>
                       {Number.isFinite(value) ? value.toFixed(1) : '—'}
                     </span>
@@ -155,7 +159,7 @@ function HomePage() {
           <Link to="/catalog" className="home-section-link">Весь каталог →</Link>
         </div>
 
-        {newLoading ? (
+        {newQuery.isPending ? (
           <div className="home-placeholder">Загрузка каталога…</div>
         ) : newFilms.length === 0 ? (
           <div className="home-placeholder">
@@ -166,7 +170,13 @@ function HomePage() {
             {newFilms.map(film => (
               <Link to={`/film/${film._id}`} key={film._id} className="home-new-card">
                 <div className="home-new-poster">
-                  <img src={getPosterUrl(film.poster)} alt={film.title} loading="lazy" onError={handleImgError} />
+                  <PosterImage
+                    poster={film.poster}
+                    posterColor={film.posterColor}
+                    alt={film.title}
+                    size="w342"
+                    sizes="(max-width: 620px) 45vw, 200px"
+                  />
                 </div>
                 <span className="home-new-title">{film.title}</span>
                 <span className="home-new-year">{film.year || '—'}</span>
