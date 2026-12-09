@@ -45,7 +45,6 @@ function Figures({ item }) {
           {number(item.predictedCombined)}
         </span>
       </div>
-      <p className="rec-figures-note">это прогноз, а не рейтинг фильма на сайте</p>
       <div className="rec-confidence">
         <span className="rec-confidence-word">
           уверенность {CONFIDENCE_WORDS[item.confidenceLabel] || 'низкая'}
@@ -238,6 +237,7 @@ function RecommendationsBlock() {
       <div className="rec-head">
         <h2 className="rec-title" id="rec-title">Для вас</h2>
         <span className="rec-sub">по вашим оценкам, а не по популярности</span>
+        <span className="rec-head-note">ниже — прогноз нашего алгоритма, а не рейтинг фильма на сайте</span>
       </div>
 
       {state === 'loading' && <div className="rec-placeholder">Считаем по вашим оценкам…</div>}
