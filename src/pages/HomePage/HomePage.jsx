@@ -139,6 +139,8 @@ function HomePage() {
         )}
       </section>
 
+      <ActivityFeed events={events} loading={eventsLoading} />
+
       <section className="home-section">
         <div className="home-section-head">
           <h2 className="home-section-title">Новые в каталоге</h2>
@@ -165,8 +167,6 @@ function HomePage() {
           </div>
         )}
       </section>
-
-      <ActivityFeed events={events} loading={eventsLoading} />
     </div>
   );
 }
