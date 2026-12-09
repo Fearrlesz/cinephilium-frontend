@@ -1,37 +1,17 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useParams } from 'react-router-dom';
-import api from '../../api/client';
+import useCurrentUser from '../../hooks/useCurrentUser';
 import ProfileView from '../ProfilePage/ProfileView';
 
+// Метаданные ставит ProfileView: только он знает никнейм и видимость профиля.
+//
+// DECISION: «свой ли это профиль» определяется по кэшированной сессии
+// (useCurrentUser), без отдельного GET /auth/me на каждое открытие /user/:id.
 function UserProfilePage() {
-  // Метаданные ставит ProfileView: только он знает никнейм и видимость профиля.
   const { id } = useParams();
-  const [currentUser, setCurrentUser] = useState(null);
+  const { user } = useCurrentUser();
 
-  useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      setCurrentUser(null);
-      return undefined;
-    }
-
-    let cancelled = false;
-    api.get('/auth/me')
-      .then(response => {
-        if (!cancelled) setCurrentUser(response.data);
-      })
-      .catch(err => {
-        if (cancelled) return;
-        if (err.response?.status === 401) {
-          localStorage.removeItem('token');
-          setCurrentUser(null);
-        }
-      });
-
-    return () => { cancelled = true; };
-  }, [id]);
-
-  const currentUserId = currentUser?._id || currentUser?.id;
+  const currentUserId = user?._id || user?.id;
   const isOwnProfile = Boolean(currentUserId) && String(currentUserId) === String(id);
 
   return (

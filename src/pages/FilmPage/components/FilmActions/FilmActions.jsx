@@ -31,46 +31,34 @@ async function findWatchlistItemId(filmId) {
  * title «Скоро»: это F4, функционально не подключаем.
  * DECISION: F5+F6/3A — ошибки inline под действиями, без новой toast-системы.
  * DECISION: F5+F6/4B — неавторизованный клик ведёт на /login; кнопки видны.
- * DECISION: F5+F6/5A — inWatchlist не приходит в GET /films/:id, поэтому для
- * авторизованного делаем GET /watchlist/check/:filmId при монтировании.
  * DECISION: F5+F6/7A — лайк идёт POST/DELETE /films/:id/like по `liked`,
  * а не одним toggle: B7 разделяет намерение на два идемпотентных запроса.
  * DECISION: F5+F6/9A — watchlist удаляется по `_id` записи, а не по filmId:
  * DELETE /watchlist/:id ищет WatchlistItem.findById. Для страницы фильма
  * находим запись через /watchlist/user (страницами, до 100 на страницу).
+ *
+ * DECISION (кэш): начальное состояние liked/inWatchlist приходит в бандле
+ * GET /films/:id/page (bundle.user). Отдельный GET /watchlist/check/:id при
+ * монтировании больше не нужен — экран остаётся «один запрос». После действия
+ * локальное состояние обновляется оптимистично и зеркалится в кэш бандла
+ * через onViewerChange, чтобы переход назад/вперёд не откатывал кнопки.
  */
-export default function FilmActions({ film, currentUser, onRequireAuth }) {
-  const [liked, setLiked] = useState(Boolean(film?.liked));
+export default function FilmActions({ film, currentUser, onRequireAuth, viewer, onViewerChange }) {
+  const [liked, setLiked] = useState(() => Boolean(viewer?.liked ?? film?.liked));
   const [likesCount, setLikesCount] = useState(Number(film?.likesCount) || 0);
-  const [inWatchlist, setInWatchlist] = useState(false);
+  const [inWatchlist, setInWatchlist] = useState(() => Boolean(viewer?.inWatchlist ?? film?.inWatchlist));
   const [isLiking, setIsLiking] = useState(false);
   const [isWatchlistSaving, setIsWatchlistSaving] = useState(false);
   const [error, setError] = useState('');
   const errorTimer = useRef(null);
 
+  // Синхронизация с серверным состоянием: пришёл другой фильм или бандл
+  // обновился фоном — кнопки показывают авторитетные значения.
   useEffect(() => {
-    setLiked(Boolean(film?.liked));
+    setLiked(Boolean(viewer?.liked ?? film?.liked));
     setLikesCount(Number(film?.likesCount) || 0);
-  }, [film?._id, film?.liked, film?.likesCount]);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!currentUser || !film?._id) {
-      setInWatchlist(false);
-      return undefined;
-    }
-
-    api.get(`/watchlist/check/${film._id}`)
-      .then(response => {
-        if (!cancelled) setInWatchlist(Boolean(response.data?.inWatchlist));
-      })
-      .catch(() => {
-        if (!cancelled) setInWatchlist(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [currentUser, film?._id]);
+    setInWatchlist(Boolean(viewer?.inWatchlist ?? film?.inWatchlist));
+  }, [film?._id, film?.liked, film?.likesCount, film?.inWatchlist, viewer?.liked, viewer?.inWatchlist]);
 
   useEffect(() => {
     if (!error) return undefined;
@@ -90,26 +78,33 @@ export default function FilmActions({ film, currentUser, onRequireAuth }) {
     const previousLiked = liked;
     const previousCount = likesCount;
     const nextLiked = !previousLiked;
+    const nextCount = Math.max(0, previousCount + (nextLiked ? 1 : -1));
 
     setLiked(nextLiked);
-    setLikesCount(Math.max(0, previousCount + (nextLiked ? 1 : -1)));
+    setLikesCount(nextCount);
     setError('');
     setIsLiking(true);
+    // Оптимистично: сердечко и счётчик уже изменились, кэш бандла тоже.
+    onViewerChange?.({ liked: nextLiked, likesCount: nextCount });
 
     try {
       const response = nextLiked
         ? await api.post(`/films/${film._id}/like`)
         : await api.delete(`/films/${film._id}/like`);
-      setLiked(Boolean(response.data?.liked));
-      setLikesCount(Number(response.data?.likesCount) || 0);
+      const serverLiked = Boolean(response.data?.liked);
+      const serverCount = Number(response.data?.likesCount) || 0;
+      setLiked(serverLiked);
+      setLikesCount(serverCount);
+      onViewerChange?.({ liked: serverLiked, likesCount: serverCount });
     } catch (err) {
       setLiked(previousLiked);
       setLikesCount(previousCount);
+      onViewerChange?.({ liked: previousLiked, likesCount: previousCount });
       setError(err.response?.data?.error || 'Не удалось изменить сердечко');
     } finally {
       setIsLiking(false);
     }
-  }, [currentUser, film?._id, isLiking, liked, likesCount, onRequireAuth]);
+  }, [currentUser, film?._id, isLiking, liked, likesCount, onRequireAuth, onViewerChange]);
 
   const toggleWatchlist = useCallback(async () => {
     if (!currentUser) {
@@ -124,27 +119,34 @@ export default function FilmActions({ film, currentUser, onRequireAuth }) {
     setInWatchlist(next);
     setError('');
     setIsWatchlistSaving(true);
+    onViewerChange?.({ inWatchlist: next });
 
     try {
       if (next) {
         const response = await api.post('/watchlist', { filmId: film._id });
-        setInWatchlist(Boolean(response.data?.inWatchlist));
+        const serverValue = Boolean(response.data?.inWatchlist);
+        setInWatchlist(serverValue);
+        onViewerChange?.({ inWatchlist: serverValue });
       } else {
         const itemId = await findWatchlistItemId(film._id);
         if (!itemId) {
           setInWatchlist(false);
+          onViewerChange?.({ inWatchlist: false });
         } else {
           const response = await api.delete(`/watchlist/${itemId}`);
-          setInWatchlist(Boolean(response.data?.inWatchlist));
+          const serverValue = Boolean(response.data?.inWatchlist);
+          setInWatchlist(serverValue);
+          onViewerChange?.({ inWatchlist: serverValue });
         }
       }
     } catch (err) {
       setInWatchlist(previous);
+      onViewerChange?.({ inWatchlist: previous });
       setError(err.response?.data?.error || 'Не удалось изменить список «Хочу посмотреть»');
     } finally {
       setIsWatchlistSaving(false);
     }
-  }, [currentUser, film?._id, inWatchlist, isWatchlistSaving, onRequireAuth]);
+  }, [currentUser, film?._id, inWatchlist, isWatchlistSaving, onRequireAuth, onViewerChange]);
 
   const authHint = !currentUser ? 'Войдите, чтобы сохранить фильм' : undefined;
 
@@ -196,6 +198,8 @@ export default function FilmActions({ film, currentUser, onRequireAuth }) {
           film={film}
           currentUser={currentUser}
           onRequireAuth={onRequireAuth}
+          watched={viewer ? Boolean(viewer.watched) : undefined}
+          onWatchedChange={next => onViewerChange?.({ watched: next })}
         />
       </div>
 

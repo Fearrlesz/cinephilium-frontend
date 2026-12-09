@@ -1,12 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import api, {
-  AUTH_CHANGED_EVENT,
-  AUTH_LOGOUT_EVENT,
-  clearSession,
-  getAccessToken,
-  logout as apiLogout
-} from '../../api/client';
+import { clearSession, logout as apiLogout } from '../../api/client';
+import { useCurrentUser } from '../../hooks/useCurrentUser';
 import './Header.css';
 
 const NAV = [
@@ -19,45 +14,14 @@ const NAV = [
 function Header() {
   const navigate = useNavigate();
   const location = useLocation();
-  const [user, setUser] = useState(null);
+  // DECISION: сессия живёт в одном кэше (useCurrentUser), а не в локальном
+  // состоянии шапки. Раньше loadUser() перезапрашивал /auth/me на каждый
+  // переход по location.pathname; теперь шапка подписана на общий кэш и
+  // обновляется событиями авторизации в src/api/authSync.js.
+  const { user } = useCurrentUser();
   const [menuOpen, setMenuOpen] = useState(false);
   const burgerRef = useRef(null);
   const mobileRef = useRef(null);
-
-  // DECISION: шапка сама читает сессию. Так её можно подключить одним
-  // layout-компонентом ко всем публичным страницам, не протаскивая user
-  // через props каждой страницы.
-  const loadUser = useCallback(() => {
-    const token = getAccessToken();
-    if (!token) {
-      setUser(null);
-      return undefined;
-    }
-    let alive = true;
-    api.get('/auth/me')
-      .then(res => { if (alive) setUser(res.data); })
-      .catch(err => {
-        if (!alive) return;
-        if (err.response?.status === 401) clearSession();
-        setUser(null);
-      });
-    return () => { alive = false; };
-  }, []);
-
-  useEffect(() => loadUser(), [loadUser, location.pathname]);
-
-  // F-AUTH: молчаливое восстановление сессии и вход/выход в соседней вкладке
-  // меняют localStorage без перехода по страницам — шапка должна это слышать,
-  // иначе после F5 она до навигации остаётся в гостевом виде.
-  useEffect(() => {
-    const handleAuthChanged = () => loadUser();
-    window.addEventListener(AUTH_CHANGED_EVENT, handleAuthChanged);
-    window.addEventListener(AUTH_LOGOUT_EVENT, handleAuthChanged);
-    return () => {
-      window.removeEventListener(AUTH_CHANGED_EVENT, handleAuthChanged);
-      window.removeEventListener(AUTH_LOGOUT_EVENT, handleAuthChanged);
-    };
-  }, [loadUser]);
 
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
 
@@ -88,10 +52,11 @@ function Header() {
 
   const handleLogout = useCallback(async () => {
     try {
+      // clearSession() в finally выстрелит AUTH_LOGOUT_EVENT, а authSync
+      // сбросит весь кэш, включая персональные состояния зрителя.
       await apiLogout();
     } finally {
       clearSession();
-      setUser(null);
       setMenuOpen(false);
       navigate('/');
     }

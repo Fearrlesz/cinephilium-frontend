@@ -8,9 +8,10 @@ import WatchModal from '../WatchModal/WatchModal';
  * DECISION: F4/2C — счётчик берём из film.watchesCount. Бэкенд уже отдаёт
  * его в GET /api/films/:id; отдельный /watches/:filmId/count на каждый
  * рендер не нужен.
- * DECISION: отдельного «я смотрел этот фильм» в API нет. Поэтому активное
- * состояние определяется проходом по GET /api/watches/me (по 100 записей),
- * как и было зафиксировано в отчёте F4. Это чтение, не новая ручка.
+ * DECISION: отдельного «я смотрел этот фильм» в API нет, поэтому раньше
+ * активное состояние определялось проходом по GET /api/watches/me (по 100
+ * записей). Теперь бандл GET /films/:id/page отдаёт user.watched, и скан
+ * дневника нужен только когда проп `watched` не передан (старые вызовы).
  */
 function watchesWord(count) {
   const n = Math.abs(Number(count) || 0);
@@ -44,9 +45,10 @@ async function findUserWatch(filmId) {
   }
 }
 
-export default function WatchAction({ film, currentUser, onRequireAuth }) {
+export default function WatchAction({ film, currentUser, onRequireAuth, watched, onWatchedChange }) {
   const filmId = film?._id;
-  const [hasWatch, setHasWatch] = useState(false);
+  const hasServerState = watched !== undefined;
+  const [hasWatch, setHasWatch] = useState(() => Boolean(watched));
   const [watchesCount, setWatchesCount] = useState(
     Number(film?.watchesCount) || 0
   );
@@ -57,11 +59,16 @@ export default function WatchAction({ film, currentUser, onRequireAuth }) {
     setWatchesCount(Number(film?.watchesCount) || 0);
   }, [filmId, film?.watchesCount]);
 
+  // Синхронизация с серверным состоянием из бандла.
+  useEffect(() => {
+    if (hasServerState) setHasWatch(Boolean(watched));
+  }, [hasServerState, watched]);
+
   useEffect(() => {
     let cancelled = false;
 
-    if (!currentUser || !filmId) {
-      setHasWatch(false);
+    if (hasServerState || !currentUser || !filmId) {
+      if (!currentUser) setHasWatch(false);
       setIsChecking(false);
       return undefined;
     }
@@ -81,7 +88,7 @@ export default function WatchAction({ film, currentUser, onRequireAuth }) {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, filmId]);
+  }, [currentUser, filmId, hasServerState]);
 
   const handleClick = () => {
     if (!currentUser) {
@@ -94,6 +101,7 @@ export default function WatchAction({ film, currentUser, onRequireAuth }) {
   const handleSaved = () => {
     setHasWatch(true);
     setWatchesCount(count => count + 1);
+    onWatchedChange?.(true);
   };
 
   return (

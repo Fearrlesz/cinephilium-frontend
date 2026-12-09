@@ -1,50 +1,24 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import api from '../../api/client';
+import useCurrentUser from '../../hooks/useCurrentUser';
 import ProfileView from './ProfileView';
 import './ProfilePage.css';
 
+// Метаданные ставит ProfileView с noindex: /profile закрыт от индексации.
+//
+// DECISION: свой профиль больше не запрашивает /auth/me сам — сессию знает
+// useCurrentUser (staleTime: Infinity, сбрасывается authSync), поэтому переход
+// «форум → профиль» не делает лишний запрос. initialUser = кэшированный me.
 function ProfilePage() {
-  // Метаданные ставит ProfileView с noindex: /profile закрыт от индексации.
   const navigate = useNavigate();
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { user, isLoading } = useCurrentUser();
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
-      navigate('/login');
-      return undefined;
-    }
+    if (!isLoading && !user) navigate('/login', { replace: true });
+  }, [isLoading, user, navigate]);
 
-    let cancelled = false;
-    setLoading(true);
-    setError('');
-
-    api.get('/auth/me')
-      .then(response => {
-        if (!cancelled) setUser(response.data);
-      })
-      .catch(err => {
-        if (cancelled) return;
-        if (err.response?.status === 401) {
-          localStorage.removeItem('token');
-          navigate('/login');
-          return;
-        }
-        setError('Не удалось загрузить профиль');
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [navigate]);
-
-  if (loading) return <div className="loading">Загрузка…</div>;
-  if (error) return <div className="profile-page"><p className="profile-error">{error}</p></div>;
-  if (!user) return <div className="profile-page"><p className="profile-error">Профиль не найден</p></div>;
+  if (isLoading) return <div className="loading">Загрузка…</div>;
+  if (!user) return null;
 
   return (
     <ProfileView
