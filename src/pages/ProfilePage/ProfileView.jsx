@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import api from '../../api/client';
+import Seo from '../../components/Seo/Seo';
+import { absoluteUrl } from '../../utils/seo';
 import ProfileCard from './ProfileCard';
 import ProfileTabs from './ProfileTabs';
 import './ProfilePage.css';
@@ -113,9 +115,37 @@ function ProfileView({ userId, isOwnProfile, initialUser = null }) {
   const targetUserId = user._id || user.id;
 
   const hiddenForViewer = Boolean(user.isHidden) && !isOwnProfile;
+  const nickname = user.nickname || 'Участник';
+
+  // DECISION: скрытый профиль и свой собственный не индексируются. Скрытый —
+  // потому что privacy.hideProfile означает «не показывать меня», и попадание
+  // в индекс Google этому прямо противоречит; свой — потому что /profile
+  // целиком закрыт в robots.txt.
+  const noindex = hiddenForViewer || Boolean(isOwnProfile);
 
   return (
     <div className="profile-page">
+      <Seo
+        title={noindex ? 'Профиль участника' : `${nickname} — профиль участника`}
+        description={
+          hiddenForViewer
+            ? 'Профиль участника Cinephilium скрыт настройками приватности.'
+            : `Оценки, рецензии и статистика участника ${nickname} на Cinephilium.`
+        }
+        type="profile"
+        canonical={`/user/${targetUserId}`}
+        noindex={noindex}
+        jsonLd={noindex ? null : {
+          '@context': 'https://schema.org',
+          '@type': 'ProfilePage',
+          url: absoluteUrl(`/user/${targetUserId}`),
+          mainEntity: {
+            '@type': 'Person',
+            name: nickname,
+            identifier: String(targetUserId)
+          }
+        }}
+      />
       <ProfileCard
         user={user}
         isOwnProfile={isOwnProfile}

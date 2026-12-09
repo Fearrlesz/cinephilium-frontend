@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import useCriticData from '../../hooks/useCriticData';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
+import { defaultOgImage } from '../../utils/seo';
 import CriticHero from '../../components/Critic/CriticHero/CriticHero';
 import CriticTopMovies from '../../components/Critic/CriticTopMovies/CriticTopMovies';
 import CriticReviews from '../../components/Critic/CriticReviews/CriticReviews';
@@ -44,10 +45,8 @@ export default function CriticPage() {
   // refetch безопасно деструктурируется, даже если хук его пока не возвращает
   const { critic, topMovies, reviewPosters, loading, error, refetch } = useCriticData();
 
-  // document.title раньше ставился здесь вручную — теперь общий хук, чтобы
-  // вместе с заголовком обновлялось и описание страницы.
-  useDocumentTitle(PAGE_TITLE, 'Рецензии критика и его топ фильмов на Cinephilium.');
-
+  // document.title раньше ставился здесь вручную. Теперь метаданные задаёт
+  // <Seo /> в основном return — вместе с og:* и canonical.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
@@ -64,6 +63,13 @@ export default function CriticPage() {
 
   return (
     <main className="container critic-page">
+      <Seo
+        title={PAGE_TITLE}
+        description="Рецензии критика и его топ фильмов на Cinephilium."
+        image={defaultOgImage()}
+        type="profile"
+        canonical="/critic"
+      />
       <CriticHero
         critic={critic}
         tagline={CRITIC_META.tagline}

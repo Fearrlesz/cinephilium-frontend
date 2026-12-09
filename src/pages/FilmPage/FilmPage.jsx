@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useNotification } from '../../context/NotificationContext';
 import useActivityEvents from '../../hooks/useActivityEvents';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
+import { buildMovieJsonLd, buildReviewJsonLd, filmOgImage, truncateDescription } from '../../utils/seo';
 import api from '../../api/client';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import { getGrade, formatVibe } from '../../utils/scoring';
@@ -87,16 +88,8 @@ function FilmPage() {
     loadCurrentUser
   } = useFilmData(id);
 
-  // Заголовок зависит от загруженного фильма: до ответа API оставляем
-  // нейтральный, чтобы вкладка не мигала «undefined».
-  useDocumentTitle(
-    film?.title
-      ? `${film.title}${film.year ? ` (${film.year})` : ''} — оценки и рецензии`
-      : 'Фильм — оценки и рецензии',
-    film?.title
-      ? `${film.title}: оценки, рецензии и обсуждение на Cinephilium.`
-      : 'Оценки, рецензии и обсуждение фильма на Cinephilium.'
-  );
+  // Заголовок и метаданные ставит <Seo /> ниже: до ответа API он не рендерится,
+  // поэтому вкладка не мигает «undefined», а старые og:* не остаются в <head>.
 
   useEffect(() => {
     loadFilm();
@@ -287,8 +280,27 @@ function FilmPage() {
   const actorCredits = creditCast.length > 0 ? creditCast.slice(0, 5) : normalizeCredits(film.actors);
   const studios = normalizeStudios(film.studios);
 
+  // Метаданные: заголовок, описание, OG-картинка от бэкенда и schema.org.
+  // AggregateRating внутри buildMovieJsonLd появляется только при fullCount > 0.
+  const seoTitle = `${film.title}${film.year ? ` (${film.year})` : ''} — оценки и рецензии`;
+  const seoDescription = truncateDescription(film.description, 160)
+    || `${film.title}: оценки, рецензии и обсуждение на Cinephilium.`;
+  const movieJsonLd = buildMovieJsonLd(film, { cast: actorCredits, director });
+  const reviewJsonLd = (reviews || [])
+    .slice(0, 3)
+    .map(review => buildReviewJsonLd(review, film))
+    .filter(Boolean);
+
   return (
     <div className="film-page">
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        image={filmOgImage(film)}
+        type="video.movie"
+        canonical={`/film/${film._id || id}`}
+        jsonLd={[movieJsonLd, ...reviewJsonLd]}
+      />
       <section className={`film-hero ${hasBackdrop ? '' : 'no-image'}`}>
         <div
           className={`film-hero-bd ${hasBackdrop ? 'has-image' : ''}`}

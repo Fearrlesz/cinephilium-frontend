@@ -1,15 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
+import { defaultOgImage } from '../../utils/seo';
 import './TopUsersPage.css';
 
 function TopUsersPage() {
-  useDocumentTitle(
-    'Топ участников',
-    'Топ участников Cinephilium по вкладу: оценки, рецензии и активность в сообществе.'
-  );
-
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -35,6 +31,12 @@ function TopUsersPage() {
 
   return (
     <main className="container top-page">
+      <Seo
+        title="Топ участников"
+        description="Топ участников Cinephilium по вкладу: оценки, рецензии и активность в сообществе."
+        image={defaultOgImage()}
+        canonical="/top"
+      />
       <header className="top-head">
         <p className="top-kicker">Сообщество</p>
         <h1 className="top-title">Топ пользователей</h1>

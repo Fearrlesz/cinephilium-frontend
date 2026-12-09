@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/client';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
+import { absoluteUrl } from '../../utils/seo';
 import PersonAvatar from '../../components/PersonAvatar/PersonAvatar';
 import Filmography from '../../components/Filmography/Filmography';
 import PageState from '../../components/PageState/PageState';
@@ -29,13 +30,6 @@ function PersonPage() {
   const [filmsError, setFilmsError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
-
-  useDocumentTitle(
-    person?.name ? person.name : 'Персона',
-    person?.name
-      ? `${person.name}: фильмография и оценки фильмов на Cinephilium.`
-      : 'Фильмография и оценки фильмов с участием персоны на Cinephilium.'
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -134,8 +128,26 @@ function PersonPage() {
     );
   }
 
+  const personJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: person.name,
+    url: absoluteUrl(`/person/${id}`),
+    ...(person.department ? { jobTitle: departmentLabel(person.department) } : {}),
+    ...(person.originalName && person.originalName !== person.name
+      ? { alternateName: person.originalName }
+      : {})
+  };
+
   return (
     <div className="person-page">
+      <Seo
+        title={person.name}
+        description={`${person.name}: фильмография и оценки фильмов на Cinephilium.`}
+        type="profile"
+        canonical={`/person/${id}`}
+        jsonLd={personJsonLd}
+      />
       <header className="person-hero">
         <div className="person-hero-in">
           <PersonAvatar
