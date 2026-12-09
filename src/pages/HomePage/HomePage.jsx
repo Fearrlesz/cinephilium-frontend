@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import ActivityFeed from '../../components/ActivityFeed/ActivityFeed';
+import RecommendationsBlock from '../../components/Recommendations/RecommendationsBlock';
 import useActivityEvents from '../../hooks/useActivityEvents';
 import { getPosterUrl, handleImgError } from '../../utils/posterUrl';
 import './HomePage.css';
@@ -88,6 +89,8 @@ function HomePage() {
           <Link to="/about">Как считается оценка</Link>
         </div>
       </section>
+
+      <RecommendationsBlock />
 
       <div className="home-sort" role="tablist" aria-label="Ось топа">
         {SORTS.map(item => (
