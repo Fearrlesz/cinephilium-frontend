@@ -1,16 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
 import ProfileView from './ProfileView';
 import './ProfilePage.css';
 
 function ProfilePage() {
-  useDocumentTitle(
-    'Мой профиль',
-    'Ваш профиль на Cinephilium: оценки, рецензии, дневник и коллекции.'
-  );
-
+  // Метаданные ставит ProfileView с noindex: /profile закрыт от индексации.
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);

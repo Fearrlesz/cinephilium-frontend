@@ -1,0 +1,10 @@
+# Cinephilium: служебные разделы закрыты от обхода.
+# Sitemap живёт на бэкенде, но отдаётся через rewrite на основном домене
+# (/sitemap.xml -> API), потому что поисковик принимает sitemap только
+# с того же хоста, что и страницы.
+User-agent: *
+Disallow: /admin
+Disallow: /profile
+Disallow: /reset-password
+
+Sitemap: https://cinephilium-frontendnew.vercel.app/sitemap.xml

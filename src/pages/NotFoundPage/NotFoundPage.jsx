@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
 import './NotFoundPage.css';
 
 /**
@@ -9,13 +9,13 @@ import './NotFoundPage.css';
  * только шапка.
  */
 function NotFoundPage() {
-  useDocumentTitle(
-    'Такой страницы нет',
-    'Страница не найдена на Cinephilium: возможно, адрес устарел или в ссылке опечатка.'
-  );
-
   return (
     <main className="container notfound-page">
+      <Seo
+        title="Такой страницы нет"
+        description="Страница не найдена на Cinephilium: возможно, адрес устарел или в ссылке опечатка."
+        noindex
+      />
       <p className="notfound-code">404</p>
       <h1 className="notfound-title">Такой страницы нет</h1>
       <p className="notfound-lead">

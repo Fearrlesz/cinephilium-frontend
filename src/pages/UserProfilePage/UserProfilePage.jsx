@@ -1,15 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/client';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
 import ProfileView from '../ProfilePage/ProfileView';
 
 function UserProfilePage() {
-  useDocumentTitle(
-    'Профиль участника',
-    'Профиль участника Cinephilium: оценки, рецензии и любимые фильмы.'
-  );
-
+  // Метаданные ставит ProfileView: только он знает никнейм и видимость профиля.
   const { id } = useParams();
   const [currentUser, setCurrentUser] = useState(null);
 

@@ -3,14 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Синефилиум — Храм честного кино</title>
+  <title>Cinephilium — Храм честного кино</title>
 
   <!-- Шрифты self-hosted в src/styles/fonts.css: Google Fonts недоступны
        из РФ и блокировали первый рендер. Веса сокращены до используемых. -->
 
-  <!-- ===== ДОПОЛНИТЕЛЬНАЯ ОПТИМИЗАЦИЯ ===== -->
   <meta name="theme-color" content="#0a0a12">
-  <meta name="description" content="Синефилиум — платформа для оценки фильмов по 15 критериям. Храм честного кино.">
+  <meta name="description" content="Cinephilium — платформа для оценки фильмов по 15 критериям. Храм честного кино.">
+  <meta name="robots" content="index, follow">
+
+  <!-- Значения по умолчанию для ботов и мессенджеров. На каждой странице
+       <Seo /> перекрывает их своими: react-helmet-async заменяет теги,
+       у которых совпадает name/property. Здесь важно, чтобы краулер,
+       не выполнивший JS, всё равно получил осмысленную карточку. -->
+  <meta property="og:site_name" content="Cinephilium">
+  <meta property="og:locale" content="ru_RU">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Cinephilium — Храм честного кино">
+  <meta property="og:description" content="Честные оценки фильмов по 15 критериям: техническая и вайб-оценка, рецензии, топы и лента сообщества.">
+  <!-- Абсолютный адрес обязателен: относительный og:image мессенджеры
+       игнорируют. Домен прод-фронта; на кастомном домене его переписывает
+       scripts/prerender-meta.js по REACT_APP_SITE_URL. -->
+  <meta property="og:image" content="https://cinephilium-frontendnew.vercel.app/og-default.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Cinephilium — Храм честного кино">
+  <meta name="twitter:description" content="Честные оценки фильмов по 15 критериям: техническая и вайб-оценка, рецензии, топы и лента сообщества.">
+  <meta name="twitter:image" content="https://cinephilium-frontendnew.vercel.app/og-default.png">
 </head>
 <body>
   <div id="root"></div>

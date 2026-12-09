@@ -4,7 +4,7 @@ import api from '../../api/client';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import { getPosterUrl, handleImgError, PLACEHOLDER } from '../../utils/posterUrl';
 import useModal from '../../hooks/useModal';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
 import './CatalogPage.css';
 
@@ -23,11 +23,6 @@ function mergeFilms(prev, next) {
 }
 
 function CatalogPage() {
-  useDocumentTitle(
-    'Каталог фильмов',
-    'Каталог Cinephilium: фильтры по жанру, году и студии, сортировка по технической, вайб- и общей оценке.'
-  );
-
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -232,8 +227,32 @@ function CatalogPage() {
   const scoreField = sort === 'vibe' ? 'averageVibe' : sort === 'combined' ? 'averageCombined' : 'averageTechnical';
   const hasFilters = Boolean(q || genre || yearFrom || yearTo || rated);
 
+  // Заголовок перечисляет активные фильтры: иначе все комбинации ?genre=…&year=…
+  // попадают в выдачу с одинаковым title и выглядят дублями.
+  const filterLabels = [];
+  if (q) filterLabels.push(`поиск «${q}»`);
+  if (genre) filterLabels.push(`жанр: ${genre}`);
+  if (yearFrom && yearTo) filterLabels.push(`${yearFrom}–${yearTo}`);
+  else if (yearFrom) filterLabels.push(`с ${yearFrom} года`);
+  else if (yearTo) filterLabels.push(`до ${yearTo} года`);
+  if (rated === '1') filterLabels.push('только с оценками');
+  if (rated === '0') filterLabels.push('только без оценок');
+
+  const search = params.toString();
+  const seoTitle = filterLabels.length
+    ? `Каталог фильмов: ${filterLabels.join(', ')}`
+    : 'Каталог фильмов';
+  const seoDescription = filterLabels.length
+    ? `Фильмы Cinephilium — ${filterLabels.join(', ')}. Оценки сообщества по 15 критериям.`
+    : 'Каталог Cinephilium: фильтры по жанру и году, сортировка по технической, вайб- и общей оценке.';
+
   return (
     <div className="container catalog-page">
+      <Seo
+        title={seoTitle}
+        description={seoDescription}
+        canonical={`/catalog${search ? `?${search}` : ''}`}
+      />
       <header className="catalog-head">
         <p className="catalog-kicker">Каталог</p>
         <div className="catalog-title-row">

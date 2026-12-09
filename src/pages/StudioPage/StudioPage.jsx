@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/client';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
+import { absoluteUrl } from '../../utils/seo';
 import Filmography from '../../components/Filmography/Filmography';
 import PageState from '../../components/PageState/PageState';
 import { getPosterUrl } from '../../utils/posterUrl';
@@ -52,13 +53,6 @@ function StudioPage() {
   const [filmsError, setFilmsError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
-
-  useDocumentTitle(
-    studio?.name ? studio.name : 'Студия',
-    studio?.name
-      ? `${studio.name}: фильмы студии и оценки сообщества Cinephilium.`
-      : 'Фильмы студии и оценки сообщества Cinephilium.'
-  );
 
   useEffect(() => {
     let cancelled = false;
@@ -159,6 +153,19 @@ function StudioPage() {
 
   return (
     <div className="studio-page">
+      <Seo
+        title={studio.name}
+        description={`${studio.name}: фильмы студии и оценки сообщества Cinephilium.`}
+        type="website"
+        canonical={`/studio/${id}`}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Organization',
+          name: studio.name,
+          url: absoluteUrl(`/studio/${id}`),
+          ...(studio.country ? { address: { '@type': 'PostalAddress', addressCountry: studio.country } } : {})
+        }}
+      />
       <header className="studio-hero">
         <div className="studio-hero-in">
           <div className="studio-logo-box">

@@ -9,17 +9,17 @@ import {
   MIN_SCORE,
   MAX_SCORE,
 } from '../../utils/constants';
-import useDocumentTitle from '../../hooks/useDocumentTitle';
+import Seo from '../../components/Seo/Seo';
 import './AboutPage.css';
 
 function AboutPage() {
-  useDocumentTitle(
-    'О системе оценки',
-    'Как устроена оценка Cinephilium: 15 критериев в 5 блоках, веса, вайб-оценка и общая формула.'
-  );
-
   return (
     <div className="container about-page">
+      <Seo
+        title="О системе оценки"
+        description="Как устроена оценка Cinephilium: 15 критериев в 5 блоках, веса, вайб-оценка и общая формула."
+        canonical="/about"
+      />
       <header className="about-head">
         <p className="about-kicker">Система оценки</p>
         <h1 className="about-title">О системе оценки</h1>
