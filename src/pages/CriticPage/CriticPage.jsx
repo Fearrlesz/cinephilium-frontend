@@ -1,12 +1,13 @@
 import { useCallback, useEffect } from 'react';
 import useCriticData from '../../hooks/useCriticData';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import CriticHero from '../../components/Critic/CriticHero/CriticHero';
 import CriticTopMovies from '../../components/Critic/CriticTopMovies/CriticTopMovies';
 import CriticReviews from '../../components/Critic/CriticReviews/CriticReviews';
 import { CRITIC_META, CRITIC_REVIEWS } from '../../utils/mockCriticData';
 import './CriticPage.css';
 
-const PAGE_TITLE = `${CRITIC_META?.name ?? 'Критик'} — рецензии и топ фильмов`;
+const PAGE_TITLE = 'Критик и его рецензии';
 
 /* ---------- Переиспользуемые куски ---------- */
 
@@ -43,9 +44,9 @@ export default function CriticPage() {
   // refetch безопасно деструктурируется, даже если хук его пока не возвращает
   const { critic, topMovies, reviewPosters, loading, error, refetch } = useCriticData();
 
-  useEffect(() => {
-    document.title = PAGE_TITLE;
-  }, []);
+  // document.title раньше ставился здесь вручную — теперь общий хук, чтобы
+  // вместе с заголовком обновлялось и описание страницы.
+  useDocumentTitle(PAGE_TITLE, 'Рецензии критика и его топ фильмов на Cinephilium.');
 
   useEffect(() => {
     window.scrollTo(0, 0);

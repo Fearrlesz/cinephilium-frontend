@@ -1,4 +1,5 @@
 import React from 'react';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import './PrivacyPage.css';
 
 /*
@@ -7,6 +8,11 @@ import './PrivacyPage.css';
  * перед публичным запуском.
  */
 function PrivacyPage() {
+  useDocumentTitle(
+    'Данные и cookie',
+    'Что Cinephilium хранит, зачем и как это отключить: персональные данные и технические cookie.'
+  );
+
   return (
     <main className="container privacy-page">
       <header className="privacy-head">

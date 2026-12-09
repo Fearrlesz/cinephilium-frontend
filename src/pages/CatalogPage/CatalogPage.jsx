@@ -4,6 +4,7 @@ import api from '../../api/client';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import { getPosterUrl, handleImgError, PLACEHOLDER } from '../../utils/posterUrl';
 import useModal from '../../hooks/useModal';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
 import './CatalogPage.css';
 
@@ -22,6 +23,11 @@ function mergeFilms(prev, next) {
 }
 
 function CatalogPage() {
+  useDocumentTitle(
+    'Каталог фильмов',
+    'Каталог Cinephilium: фильтры по жанру, году и студии, сортировка по технической, вайб- и общей оценке.'
+  );
+
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
 

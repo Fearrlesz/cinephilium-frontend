@@ -1,9 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import './TopUsersPage.css';
 
 function TopUsersPage() {
+  useDocumentTitle(
+    'Топ участников',
+    'Топ участников Cinephilium по вкладу: оценки, рецензии и активность в сообществе.'
+  );
+
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

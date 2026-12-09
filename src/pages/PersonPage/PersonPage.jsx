@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import api from '../../api/client';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import PersonAvatar from '../../components/PersonAvatar/PersonAvatar';
 import Filmography from '../../components/Filmography/Filmography';
 import PageState from '../../components/PageState/PageState';
@@ -28,6 +29,13 @@ function PersonPage() {
   const [filmsError, setFilmsError] = useState('');
   const [loadingMore, setLoadingMore] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
+
+  useDocumentTitle(
+    person?.name ? person.name : 'Персона',
+    person?.name
+      ? `${person.name}: фильмография и оценки фильмов на Cinephilium.`
+      : 'Фильмография и оценки фильмов с участием персоны на Cinephilium.'
+  );
 
   useEffect(() => {
     let cancelled = false;

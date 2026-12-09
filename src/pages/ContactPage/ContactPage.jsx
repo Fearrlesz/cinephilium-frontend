@@ -2,10 +2,16 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import api from '../../api/client';
 import { getErrorMessage } from '../../utils/apiError';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import './ContactPage.css';
 
 // Страница «Связь с админами»: живые контакты + заявка на доступ.
 function ContactPage() {
+  useDocumentTitle(
+    'Связь с администрацией',
+    'Связь с администрацией Cinephilium: контакты и заявка на доступ к сообществу.'
+  );
+
   const [admins, setAdmins] = useState([]);
   const [nickname, setNickname] = useState('');
   const [contact, setContact] = useState('');

@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useNotification } from '../../context/NotificationContext';
 import useActivityEvents from '../../hooks/useActivityEvents';
+import useDocumentTitle from '../../hooks/useDocumentTitle';
 import api from '../../api/client';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import { getGrade, formatVibe } from '../../utils/scoring';
@@ -85,6 +86,17 @@ function FilmPage() {
     loadMoreReviews,
     loadCurrentUser
   } = useFilmData(id);
+
+  // Заголовок зависит от загруженного фильма: до ответа API оставляем
+  // нейтральный, чтобы вкладка не мигала «undefined».
+  useDocumentTitle(
+    film?.title
+      ? `${film.title}${film.year ? ` (${film.year})` : ''} — оценки и рецензии`
+      : 'Фильм — оценки и рецензии',
+    film?.title
+      ? `${film.title}: оценки, рецензии и обсуждение на Cinephilium.`
+      : 'Оценки, рецензии и обсуждение фильма на Cinephilium.'
+  );
 
   useEffect(() => {
     loadFilm();

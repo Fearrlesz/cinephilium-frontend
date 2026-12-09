@@ -1,0 +1,45 @@
+.error-boundary {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 120px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.error-boundary__code {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--pink);
+}
+
+.error-boundary__title {
+  margin: 0;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.error-boundary__lead {
+  margin: 0;
+  max-width: 52ch;
+  color: var(--ink-muted);
+  line-height: 1.6;
+}
+
+.error-boundary__action {
+  margin-top: 8px;
+  padding: 9px 18px;
+  border-color: var(--azure-line);
+  color: var(--azure-bright);
+  background: var(--azure-soft);
+}
+
+.error-boundary__action:hover:not(:disabled) {
+  border-color: var(--azure-bright);
+  color: var(--ink);
+}
