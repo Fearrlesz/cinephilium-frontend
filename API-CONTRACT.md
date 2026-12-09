@@ -39,6 +39,15 @@ targetId=...&page=&limit=` → `{ items, pagination }`, у корней есть
 `GET /comments/:filmId` остаётся массивом комментариев к фильму. Живые ответы
 прода — `[UNVERIFIED]`.
 
+**Обновление 2026-12-09 (лента событий):** `GET /api/events` (последние 50)
+аддитивно обогащает события для карточек: `userAvatar`, `film` (канонический
+`Film.title` с фолбэком на снимок события), `filmPosterPath` (путь TMDB),
+`filmYear` (`number | null`), `reviewTitle`/`reviewIsSpoiler` — только у
+`review`, `commentExcerpt` (≤180 символов + «…») — только у `comment`.
+Рецензии и комментарии берутся только со `status: 'approved'`;
+`hideFromFeed` по-прежнему исключает все события автора. Поля проверены
+`tests/privacy.test.js` и mock API; живые ответы прода — `[UNVERIFIED]`.
+
 **Обновление 2026-11-03 (4.10):** `DELETE /api/ratings/:id` отменяет только
 vibe-оценку владельца: удаляет Rating/Action/Event `vibe`, отвязывает
 `Watch.ratingId`, `counters.vibes -1`, `totalPoints -2`; ответ

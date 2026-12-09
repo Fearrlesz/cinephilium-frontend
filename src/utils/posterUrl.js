@@ -58,6 +58,17 @@ export function getPosterUrl(poster, fallbackSize = 'w500') {
   return poster;
 }
 
+/**
+ * Аватар живёт на бэкенде (User.avatar), поэтому относительный путь
+ * достраиваем до origin API. Пустая строка = аватар не загружен, карточка
+ * покажет инициал.
+ */
+export function getAvatarUrl(avatar) {
+  if (!avatar || typeof avatar !== 'string') return '';
+  if (/^(https?:|data:|blob:)/i.test(avatar)) return avatar;
+  return `${API_ORIGIN}${avatar.startsWith('/') ? '' : '/'}${avatar}`;
+}
+
 export function handleImgError(e) {
   e.currentTarget.onerror = null;
   e.currentTarget.src = PLACEHOLDER;
