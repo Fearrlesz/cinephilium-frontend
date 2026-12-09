@@ -45,6 +45,7 @@ function Figures({ item }) {
           {number(item.predictedCombined)}
         </span>
       </div>
+      <p className="rec-figures-note">это прогноз, а не рейтинг фильма на сайте</p>
       <div className="rec-confidence">
         <span className="rec-confidence-word">
           уверенность {CONFIDENCE_WORDS[item.confidenceLabel] || 'низкая'}
