@@ -8,6 +8,7 @@ import useModal from '../../hooks/useModal';
 import PosterImage from '../../components/PosterImage/PosterImage';
 import Seo from '../../components/Seo/Seo';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
+import CatalogForYou from '../../components/CatalogForYou/CatalogForYou';
 import './CatalogPage.css';
 
 const PAGE_SIZE = 20;
@@ -386,6 +387,10 @@ function CatalogPage() {
           ))}
         </div>
       )}
+
+      {/* «Для вас» — отдельный горизонтальный ряд над сеткой. Не участвует в
+          фильтрах и не сдвигает их: это рекомендации, а не результат выборки. */}
+      <CatalogForYou />
 
       {error && <div className="catalog-error" role="alert">{error}</div>}
 

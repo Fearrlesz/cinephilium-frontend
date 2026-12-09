@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import Seo from '../../components/Seo/Seo';
+import TasteMap from '../../components/TasteMap/TasteMap';
 import { absoluteUrl } from '../../utils/seo';
 import ProfileCard from './ProfileCard';
 import ProfileTabs from './ProfileTabs';
@@ -150,6 +151,10 @@ function ProfileView({ userId, isOwnProfile, initialUser = null }) {
         isOwnProfile={isOwnProfile}
         onPrivacyChange={handlePrivacyChange}
       />
+
+      {/* Карта вкуса — только владельцу: это агрегаты его оценок, не публичная
+          статистика профиля. */}
+      {isOwnProfile && <TasteMap enabled={isOwnProfile} />}
 
       {!hiddenForViewer && (
         <ProfileTabs

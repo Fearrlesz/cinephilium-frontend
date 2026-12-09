@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   fetchRecommendations,
+  fetchGuestRecommendations,
   fetchRecommendationDetail,
   sendRecommendationFeedback,
   undoRecommendationFeedback
@@ -146,9 +147,63 @@ function Detail({ data, loading, error }) {
   );
 }
 
+/**
+ * Карточка гостевой подборки. Ответ гостевого эндпоинта — плоский
+ * `{ film, score, reasons }`, поэтому рисуем компактный постер с одной
+ * причиной, без прогнозов Кадрика: персональных данных тут нет.
+ */
+function GuestCard({ item }) {
+  const film = item.film || {};
+  const reason = Array.isArray(item.reasons) ? item.reasons[0] : '';
+  return (
+    <li className="rec-guest-item">
+      <Link to={`/film/${film._id}`} className="rec-guest-card">
+        <span className="rec-guest-poster">
+          <PosterImage
+            poster={film.posterPath}
+            posterColor={film.posterColor}
+            alt={film.title}
+            size="w185"
+            sizes="(max-width: 720px) 40vw, 150px"
+          />
+        </span>
+        <span className="rec-guest-body">
+          <span className="rec-guest-title">{film.title}</span>
+          <span className="rec-guest-meta">
+            {film.year || '—'}
+            {Number.isFinite(film.averageCombined) ? ` · ${number(film.averageCombined)}` : ''}
+          </span>
+          {reason && <span className="rec-guest-reason" title={reason}>{reason}</span>}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+/**
+ * Скелетоны вместо текста «загружаем…»: блок не прыгает по высоте и не мигает
+ * пустотой, пока считается подборка.
+ */
+function SkeletonList({ count = 4 }) {
+  return (
+    <ul className="rec-skeleton-list" aria-hidden="true">
+      {Array.from({ length: count }).map((_, index) => (
+        <li key={index} className="rec-skeleton-item">
+          <span className="rec-skeleton-poster" />
+          <span className="rec-skeleton-lines">
+            <span className="rec-skeleton-line" />
+            <span className="rec-skeleton-line is-short" />
+            <span className="rec-skeleton-line" />
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function RecommendationsBlock() {
   const queryClient = useQueryClient();
-  const { isAuthenticated } = useCurrentUser();
+  const { isAuthenticated, isLoading: authLoading } = useCurrentUser();
   const [expandedId, setExpandedId] = useState(null);
   const [details, setDetails] = useState({});
   const [busyId, setBusyId] = useState(null);
@@ -158,8 +213,8 @@ function RecommendationsBlock() {
   // DECISION: рекомендации — персональный, но дорогой серверный расчёт. Держим
   // их в общем кэше 5 минут: возврат на главную не пересчитывает «Кадрика».
   // Кэш чистится authSync при смене пользователя, поэтому чужие рекомендации
-  // не показываются. Для гостя запрос вообще не уходит (раньше был 401).
-  const recQuery = useQuery({
+  // не показываются.
+  const authQuery = useQuery({
     queryKey: queryKeys.recommendations,
     queryFn: () => fetchRecommendations({ limit: 8 }),
     enabled: isAuthenticated,
@@ -167,19 +222,32 @@ function RecommendationsBlock() {
     retry: false
   });
 
+  // Гость получает публичную подборку (популярность × разнообразие). Кэш на
+  // 10 минут — столько же живёт Cache-Control серверного ответа. Запрос
+  // выключён, пока /auth/me не ответил: иначе авторизованный пользователь на
+  // мгновение увидит гостевую подборку.
+  const guestQuery = useQuery({
+    queryKey: queryKeys.recommendationsGuest,
+    queryFn: () => fetchGuestRecommendations({ limit: 8 }),
+    enabled: !authLoading && !isAuthenticated,
+    staleTime: 10 * 60_000,
+    retry: false
+  });
+
+  const recQuery = authQuery;
   const items = recQuery.data?.items ?? [];
-  const meta = recQuery.data?.meta ?? null;
-  const isGuest = !isAuthenticated || recQuery.error?.response?.status === 401;
-  const state = isGuest
-    ? 'guest'
-    : recQuery.isPending
-      ? 'loading'
-      : recQuery.isError
-        ? 'error'
-        : 'ready';
+  const guestItems = guestQuery.data?.items ?? [];
+  const meta = (isAuthenticated ? recQuery.data : guestQuery.data)?.meta ?? null;
+  const isGuest = !isAuthenticated;
+  const activeQuery = isAuthenticated ? recQuery : guestQuery;
+  const state = activeQuery.isPending
+    ? 'loading'
+    : activeQuery.isError
+      ? 'error'
+      : 'ready';
   const error = actionError
-    || (recQuery.isError
-      ? recQuery.error?.response?.data?.error || 'Не удалось загрузить рекомендации'
+    || (activeQuery.isError
+      ? activeQuery.error?.response?.data?.error || 'Не удалось загрузить рекомендации'
       : '');
 
   const toggleExplain = async (filmId) => {
@@ -232,21 +300,41 @@ function RecommendationsBlock() {
     }
   };
 
-  if (state === 'guest') return null;
+  const refreshLabel = activeQuery.isFetching ? 'Обновляем…' : 'Обновить подборку';
 
   return (
     <section className="rec-block" aria-labelledby="rec-title">
       <div className="rec-head">
-        <h2 className="rec-title" id="rec-title">Для вас</h2>
-        <span className="rec-sub">по вашим оценкам, а не по популярности</span>
-        <span className="rec-head-note">ниже — прогноз Кадрика, а не рейтинг фильма на сайте</span>
+        <div className="rec-head-text">
+          <h2 className="rec-title" id="rec-title">
+            {isGuest ? 'Сейчас в кино' : 'Для вас'}
+          </h2>
+          <span className="rec-sub">
+            {isGuest
+              ? 'подборка по популярности и разнообразию жанров — без ваших оценок'
+              : 'по вашим оценкам, а не по популярности'}
+          </span>
+          {!isGuest && (
+            <span className="rec-head-note">
+              ниже — прогноз Кадрика, а не рейтинг фильма на сайте
+            </span>
+          )}
+        </div>
+        <button
+          type="button"
+          className="rec-refresh"
+          onClick={() => activeQuery.refetch()}
+          disabled={activeQuery.isFetching}
+        >
+          {refreshLabel}
+        </button>
       </div>
 
-      {state === 'loading' && <div className="rec-placeholder">Кадрик листает ваши оценки…</div>}
+      {state === 'loading' && <SkeletonList count={isGuest ? 5 : 3} />}
 
       {state === 'error' && (
         <div className="rec-placeholder">
-          {error} <button type="button" className="rec-link-button" onClick={() => recQuery.refetch()}>
+          {error} <button type="button" className="rec-link-button" onClick={() => activeQuery.refetch()}>
             Повторить
           </button>
         </div>
@@ -256,7 +344,7 @@ function RecommendationsBlock() {
         <p className="rec-note rec-note-error">{error}</p>
       )}
 
-      {state === 'ready' && meta?.lowData && (
+      {state === 'ready' && !isGuest && meta?.lowData && (
         <p className="rec-note">
           {meta.lowDataReasons && meta.lowDataReasons.length > 0
             ? meta.lowDataReasons.join('; ')
@@ -264,7 +352,13 @@ function RecommendationsBlock() {
         </p>
       )}
 
-      {state === 'ready' && items.length === 0 && (
+      {state === 'ready' && isGuest && guestItems.length === 0 && (
+        <div className="rec-placeholder">
+          Подборка готовится: как только у фильмов появятся оценки сообщества, они окажутся здесь.
+        </div>
+      )}
+
+      {state === 'ready' && !isGuest && items.length === 0 && (
         <div className="rec-placeholder">
           {meta?.profile?.ratings > 0
             ? 'Кадрик развёл руками: всё подходящее вы уже оценили или скрыли.'
@@ -272,7 +366,15 @@ function RecommendationsBlock() {
         </div>
       )}
 
-      {state === 'ready' && items.length > 0 && (
+      {state === 'ready' && isGuest && guestItems.length > 0 && (
+        <ul className="rec-guest-grid">
+          {guestItems.map((item) => (
+            <GuestCard key={item.film?._id} item={item} />
+          ))}
+        </ul>
+      )}
+
+      {state === 'ready' && !isGuest && items.length > 0 && (
         <ul className="rec-list">
           {items.map((item) => {
             const expanded = expandedId === item.filmId;

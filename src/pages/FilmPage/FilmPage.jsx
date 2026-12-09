@@ -21,6 +21,7 @@ import CommentsSection from './components/CommentsSection/CommentsSection';
 import ReviewsSection from './components/ReviewsSection/ReviewsSection';
 import UsersList from './components/UsersList/UsersList';
 import Credits from './components/Credits/Credits';
+import SimilarFilms from '../../components/SimilarFilms/SimilarFilms';
 import useFilmData, { fetchFilmPage } from './hooks/useFilmData';
 import RatingDetailsModal from '../../components/RatingDetailsModal/RatingDetailsModal';
 import useModal from '../../hooks/useModal';
@@ -419,6 +420,10 @@ function FilmPageContent({ id, bundle }) {
             onRatingSaved={handleRatingSaved}
             showNotification={showNotification}
           />
+
+          {/* Похожее — после рецензий и до обсуждения: к этому моменту читатель
+              уже решил, интересен ли фильм, и блок работает как «что дальше». */}
+          <SimilarFilms filmId={film._id} limit={12} />
 
           <CommentsSection
             comments={comments}

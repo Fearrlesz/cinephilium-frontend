@@ -1,0 +1,123 @@
+/* Ряд «Для вас» в каталоге: горизонтальная карусель постеров над сеткой. */
+
+.foryou-block {
+  margin: 4px 0 26px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid var(--line);
+}
+
+.foryou-head {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.foryou-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.foryou-more {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  text-decoration: none;
+}
+
+.foryou-more:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.foryou-row {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0 0 6px;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+
+.foryou-item {
+  flex: 0 0 132px;
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.foryou-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-decoration: none;
+  color: inherit;
+}
+
+.foryou-poster {
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--azure-soft);
+}
+
+.foryou-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foryou-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.foryou-name {
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--ink);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.foryou-card:hover .foryou-name {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.foryou-year {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.03em;
+  color: var(--ink-faint);
+}
+
+.foryou-skeleton {
+  display: block;
+  aspect-ratio: 2 / 3;
+  border-radius: var(--r-xs);
+  background: var(--line);
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .foryou-item {
+    flex-basis: 112px;
+  }
+}

@@ -42,6 +42,12 @@ export const queryKeys = {
   top: (sort = 'rating') => ['top', sort || 'rating'],
   events: ['events'],
   recommendations: ['recommendations'],
+  // Гостевая подборка: отдельный ключ, чтобы вход/выход не смешивал кэши.
+  recommendationsGuest: ['recommendationsGuest'],
+  // «Похожее» на странице фильма.
+  filmSimilar: id => ['filmSimilar', String(id)],
+  // «Карта вкуса» в профиле — свои агрегаты, не публичный профиль.
+  profileSummary: ['profileSummary'],
 
   // Люди.
   person: id => ['person', String(id)],
