@@ -147,6 +147,7 @@ sort }` (поле `films`, не `items`). Для рецензий и части 
 | `GET /reviews/:filmId` | Список рецензий. B4: `isSpoiler`, текст 350..15000; точные поля/конверт не описаны. | `[UNVERIFIED: API недоступен; форма не описана]` |
 | `GET /watches/:filmId/count` | Счётчик просмотров/записей Watch. Вероятное поле `count`, но точная форма не описана. | `[UNVERIFIED: API недоступен; форма не описана]` |
 | `GET /users/nickname/:nickname` | Публичная карточка пользователя. Точные поля не описаны. | `[UNVERIFIED: API недоступен; форма не описана]` |
+| `GET /events` | Последние 50 событий, массив. Обогащение: `userAvatar`, `film` (канонический title), `filmPosterPath`, `filmYear` (`number\|null`), `reviewTitle`/`reviewIsSpoiler` только у review, `commentExcerpt` (≤180 + «…») только у comment. Тексты — только `approved`. Поля аддитивные. | `[VERIFIED in tests/privacy.test.js; live не проверялся]` |
 
 ### 2.1 `GET /films/:id`
 
