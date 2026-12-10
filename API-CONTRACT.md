@@ -48,6 +48,14 @@ targetId=...&page=&limit=` → `{ items, pagination }`, у корней есть
 `hideFromFeed` по-прежнему исключает все события автора. Поля проверены
 `tests/privacy.test.js` и mock API; живые ответы прода — `[UNVERIFIED]`.
 
+**Обновление 2026-12-10 (релизная цепочка):** в проде появились единый поиск
+(`GET /search`, `/search/suggest`), батч карточек `/films?ids=`, бандл
+`/films/:id/page`, похожие `/films/:id/similar`, гостевая подборка
+`/recommendations/guest`, карта вкуса `/recommendations/profile-summary`,
+подписки и уведомления, курсорная лента `/events/page`, SEO-шеллы и OG-картинки.
+Формы сверены с кодом бэкенда; живой прод проверен только по `GET /api/search`
+(`200`), остальное — `[UNVERIFIED live; форма из кода]`. Полные формы — §2.2.
+
 **Обновление 2026-11-03 (4.10):** `DELETE /api/ratings/:id` отменяет только
 vibe-оценку владельца: удаляет Rating/Action/Event `vibe`, отвязывает
 `Watch.ratingId`, `counters.vibes -1`, `totalPoints -2`; ответ
@@ -195,6 +203,34 @@ sort }` (поле `films`, не `items`). Для рецензий и части 
 - `liked` и `likesCount` — публичный агрегат лайков фильма; `likesCount` считает
   только лайки с `weight > 0`. `inWatchlist` в ответе нет: его даёт отдельный
   `GET /watchlist/check/:filmId`.
+
+### 2.2 Эндпоинты релизной цепочки (10.12.2026)
+
+Формы сверены с кодом бэкенда; живой прод проверен только для `GET /search`
+(`200`). Остальные помечены `[UNVERIFIED live; форма из кода]`.
+
+| Эндпоинт | Форма / поля | Статус |
+|---|---|---|
+| `GET /search?q=&limit=` | `{ items, took }`; элемент `{ type: film\|person\|studio, id, label, meta }`; `q` обязателен, `limit` 1..20 (по умолчанию 8) | `[VERIFIED live: 200; поля из кода]` |
+| `GET /search/suggest?q=` | `{ items, took }`; до 6 подсказок для палитры | `[UNVERIFIED live; форма из search.js]` |
+| `GET /films?ids=<id,id,…>` | `{ films, missing, requested }`; `missing` — невалидные/несуществующие id | `[UNVERIFIED live; форма из films.routes.js]` |
+| `GET /films/:id/page` | `{ film, user: { liked, inWatchlist, watchlistItemId, watched, userRating }, comments: { items, pagination }, reviews: { items, pagination }, users: { items, pagination } }`; пагинация `commentPage/commentLimit`, `reviewPage/reviewLimit`, `usersPage/usersLimit` | `[UNVERIFIED live; форма из films.routes.js]` |
+| `GET /films/:id/similar?limit=` | `{ items, meta }`; элемент `{ film, score, reasons }`; `limit` 1..24 (по умолчанию 12); гостю — `Cache-Control: public, max-age=300` | `[UNVERIFIED live; форма из similar.js]` |
+| `GET /events/page?before=&beforeId=&limit=&filter=` | `{ items, nextBefore, nextBeforeId, limit, filter }`; `filter=following` требует токен; `limit` ≤ 50 | `[UNVERIFIED live; форма из events.routes.js]` |
+| `GET /users/:id/followers` / `following` | `{ items, pagination }`; у элемента `isFollowing`; скрытый профиль — заглушка/403 по правилам приватности | `[UNVERIFIED live; форма из users.routes.js]` |
+| `POST/DELETE /users/:id/follow` | идемпотентно; повтор — `200`, а не `409` | `[UNVERIFIED live; мутация не выполнялась]` |
+| `GET /notifications?unread=&page=&limit=` | `{ items, pagination, unreadCount }`; элемент `{ id, type, count, readAt, createdAt, targetType, targetId, actor, film, message, href, payload }`; ник скрытого актора — `null` | `[UNVERIFIED live; форма из notifications.routes.js]` |
+| `GET /notifications/count` | `{ unread }` | `[UNVERIFIED live; форма из notifications.routes.js]` |
+| `POST /notifications/read` | `{ ids: [...≤100] }` или `{ all: true }` → `{ updated, unread }` | `[UNVERIFIED live; мутация не выполнялась]` |
+| `GET/PUT /users/me/notifications` | настройки уведомлений; PUT — partial update | `[UNVERIFIED live; форма из users.routes.js]` |
+| `GET /recommendations/guest?limit=` | `{ items, meta }`; без авторизации, `Cache-Control: public, max-age=600` | `[UNVERIFIED live; форма из recommendations.routes.js]` |
+| `GET /recommendations/profile-summary` | карта вкуса без `cached`; `Cache-Control: no-store`; access | `[UNVERIFIED live; форма из recommendations.routes.js]` |
+| `GET /seo/sitemap.xml`, `/seo/sitemap-:n.xml`, `/seo/robots.txt` | XML/текст; на домене фронта — через rewrite | `[UNVERIFIED live; форма из seo.routes.js]` |
+| `GET /seo/shell/film\|person\|studio/:id` | HTML-шелл для ботов (rewrite по user-agent) | `[UNVERIFIED live; форма из shell.routes.js]` |
+| `GET /og/film/:id.png`, `/og/review/:id.png` | PNG, `Cache-Control: immutable` | `[UNVERIFIED live; форма из og.routes.js]` |
+
+`GET /api/search` — единственная новая ручка, проверенная на проде после
+деплоя: до мержа она отдавала `404`, после — `200`.
 
 ---
 

@@ -23,13 +23,17 @@
 |---|---|
 | UI | React 18.2, Create React App 5.0.1, React Router 6.15 |
 | HTTP | axios 1.5, JWT в `Authorization: Bearer`, refresh при 401 |
+| Данные | `@tanstack/react-query` 5 — кэш серверных данных и инвалидация |
+| SEO | `react-helmet-async`, canonical/OG/Twitter, JSON-LD |
 | Стили | чистый CSS с токенами (`src/styles/tokens.css`), без UI-библиотек и CSS-in-JS |
 | Шрифты | Instrument Serif (заголовки), Inter (текст), IBM Plex Mono (цифры) |
 | Бэкенд | Node.js, Express 5, Mongoose, MongoDB Atlas — отдельный репозиторий |
 | Хостинг | Vercel (фронтенд), Render (бэкенд), MongoDB Atlas (база) |
 
-Управления состоянием нет намеренно: данные живут в компонентах и хуках,
-общий контекст используется только для уведомлений.
+Глобального клиентского стора нет: локальное состояние живёт в компонентах,
+контекст — только для уведомлений. Серверные данные кэширует react-query:
+у фильма, каталога, главной, критика и профиля общий `QueryClient`, а после
+оценок, лайков и подписок затронутые ключи инвалидируются.
 
 ## Быстрый старт
 
@@ -62,10 +66,11 @@ npm test
 
 ```
 src/
-  api/          axios-клиент и модули запросов (films, ratings, recommendations…)
-  components/   переиспользуемые блоки: Header, ActivityFeed, Recommendations…
+  api/          axios-клиент, queryClient/queryKeys, модули запросов
+  components/   Header, ActivityFeed, SearchPalette, NotificationBell,
+                FollowButton, SimilarFilms, TasteMap, ErrorBoundary…
   context/      NotificationContext
-  hooks/        useActivityEvents и другие хуки данных
+  hooks/        react-query-хуки, useSeo, useNotifications, useDebouncedValue…
   pages/        страницы маршрутов
   styles/       tokens.css, base.css, typography.css
   utils/        постеры, форматирование, вспомогательные функции
@@ -85,6 +90,9 @@ src/
 | `/top`, `/about`, `/contact`, `/privacy` | рейтинг зрителей и служебные страницы |
 | `/admin` | админ-панель |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | авторизация |
+
+Палитра поиска доступна на любой странице по ⌘K/Ctrl+K; неизвестный маршрут
+попадает в 404 внутри лейаута, а не в пустой экран.
 
 ## Аккаунт и сессия
 
@@ -123,6 +131,52 @@ Inter, все служебные числа и лейблы — IBM Plex Mono.
 `GET /api/events`: бэкенд отдаёт канонический фильм, постер, год, аватар и
 текст рецензии/комментария, чтобы фронтенду не нужно было добирать их
 запросами.
+
+## Поиск: ⌘K / Ctrl+K
+
+Палитра `SearchPalette` открывается с любой страницы по ⌘K (macOS) или Ctrl+K.
+Запрос уходит в `GET /api/search/suggest` с debounce; стрелки и Enter выбирают
+фильм, человека или студию, Esc закрывает. Полная выдача каталога использует
+тот же сервис, поэтому подсказки не расходятся с результатами. Для экранных
+читалок палитра — диалог с `aria-modal`, а фокус возвращается на элемент, с
+которого её открыли.
+
+## Подписки и уведомления
+
+`FollowButton` и `FollowListModal` работают с `POST/DELETE
+/api/users/:id/follow` и списками `/followers`/`following`. Колокольчик
+`NotificationBell` опрашивает `GET /api/notifications/count`, а модалка —
+`GET /api/notifications`; отметка о прочтении — `POST /api/notifications/read`
+(`ids` или `all: true`). В ленте главной есть фильтр «только подписки»
+(`GET /api/events?filter=following`), а лента подписок на странице профиля
+читает `/api/events/page` курсором. Настройки — `GET/PUT
+/api/users/me/notifications`; ник скрытого пользователя интерфейс не показывает.
+
+## Данные и кэш
+
+Серверные данные идут через `@tanstack/react-query`. `api/queryClient.js`
+задаёт общие `staleTime`/`retry`, `api/queryKeys.js` — единые ключи, а
+`api/authSync.js` очищает кэш при смене аккаунта. После оценки, лайка, подписки
+или реакции «Не моё» инвалидируются только связанные ключи: карточка фильма,
+каталог, рекомендации и профиль. Это убирает ручные `useEffect`-загрузки и
+повторные запросы при возврате на экран.
+
+## SEO
+
+`<Seo />` и `useSeo` выставляют title, description, canonical, Open Graph,
+Twitter Card и JSON-LD. `public/robots.txt` закрывает `/admin`, `/profile` и
+`/reset-password`, а `sitemap.xml` проксируется на бэкенд через rewrite в
+`vercel.json`. Для ботов без JS бэкенд отдаёт HTML-шелл с теми же метаданными.
+Подробности и таблица маршрутов — в `SEO.md`.
+
+## Производительность и CI
+
+`docs/PERF_BASELINE.md` фиксирует baseline Lighthouse и размеры бандла.
+Картинки грузятся лениво через `PosterImage`, постеры отдаются в webp/avif с
+фолбэком на jpg. GitHub Actions на каждый push и PR запускает `npm ci`,
+`npm test -- --watchAll=false` и production-сборку; `npm run build` также
+пересобирает метаданные страниц через `postbuild` и
+`scripts/prerender-meta.js`.
 
 ## Три балла
 
@@ -236,18 +290,21 @@ Inter, все служебные числа и лейблы — IBM Plex Mono.
 
 ## API рекомендаций
 
-Фронтенд использует пять методов; все требуют авторизации.
+Фронтенд использует методы рекомендаций; авторизация нужна всем, кроме гостевой подборки.
 
 | Метод | Эндпоинт | Назначение |
 |---|---|---|
-| GET | `/recommendations?limit=8&channel=personal` | список рекомендаций |
-| GET | `/recommendations/explain/:filmId` | разбор прогноза по фильму |
-| POST | `/recommendations/feedback` | `{ filmId, action: "dismiss" \| "not_my_taste" }` |
-| DELETE | `/recommendations/feedback/:filmId` | отменить реакцию |
-| GET | `/recommendations/feedback` | активные реакции пользователя |
+| GET | `/recommendations?limit=8&channel=personal` | список рекомендаций (access) |
+| GET | `/recommendations/explain/:filmId` | разбор прогноза по фильму (access) |
+| POST | `/recommendations/feedback` | `{ filmId, action: "dismiss" \| "not_my_taste" }` (access) |
+| DELETE | `/recommendations/feedback/:filmId` | отменить реакцию (access) |
+| GET | `/recommendations/feedback` | активные реакции пользователя (access) |
+| GET | `/recommendations/guest` | гостевая подборка (без авторизации) |
+| GET | `/recommendations/profile-summary` | карта вкуса (access) |
+| GET | `/films/:id/similar` | похожие фильмы для страницы фильма (без авторизации) |
 
 Ошибки приходят в формате `{ error: { code, message, details? } }`. На 401
-блок рекомендаций просто не рендерится — гость видит главную без него.
+персональный блок не рендерится, но гостевая подборка остаётся.
 
 ## Скрипты
 
@@ -255,6 +312,7 @@ Inter, все служебные числа и лейблы — IBM Plex Mono.
 |---|---|
 | `npm start` | dev-сервер на 3000 |
 | `npm run build` | production-сборка в `build/` |
+| `npm run prerender:meta` | пересобрать метаданные страниц |
 | `npm test` | тесты CRA |
 
 ## Ограничения
