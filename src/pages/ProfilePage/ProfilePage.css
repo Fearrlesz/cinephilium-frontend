@@ -502,11 +502,11 @@
   border-bottom-color: var(--azure);
 }
 
-/* Сетка — 6 колонок на десктопе: постер ~140px, а не 220px */
+/* Сетка — 5 колонок на десктопе, как в плане F8 */
 .profile-ratings-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .profile-rating-card {
@@ -520,6 +520,7 @@
 .profile-rating-poster {
   display: block;
   width: 100%;
+  height: auto;
   aspect-ratio: 2 / 3;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
@@ -809,8 +810,8 @@
 /* скелетон-сетка повторяет новую сетку оценок */
 .profile-skeleton--grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 16px;
 }
 
 .profile-skeleton--grid .profile-skel-card {
@@ -899,10 +900,10 @@
     gap: 7px 16px;
   }
 
-  /* 6 → 5 колонок на планшете */
+  /* 5 → 3 колонки на планшете */
   .profile-ratings-grid,
   .profile-skeleton--grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .profile-achievements-grid {
@@ -921,13 +922,6 @@
 
   .profile-tab {
     font-size: 10px;
-  }
-
-  /* 5 → 4 колонки */
-  .profile-ratings-grid,
-  .profile-skeleton--grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 10px;
   }
 
   .profile-card {
@@ -987,11 +981,9 @@
     gap: 10px;
   }
 
-  /* 4 → 3 колонки на телефоне (не 2!) */
   .profile-ratings-grid,
   .profile-skeleton--grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 9px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .profile-social {

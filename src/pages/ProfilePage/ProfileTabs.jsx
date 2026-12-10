@@ -194,8 +194,10 @@ function RatingsTab({ userId, isOwnProfile }) {
                   poster={poster}
                   posterColor={film.posterColor}
                   alt={title}
-                  size="w342"
-                  sizes="(max-width: 620px) 45vw, 200px"
+                  size="w185"
+                  sizes="(max-width: 620px) 33vw, 200px"
+                  width={200}
+                  height={300}
                 />
                 <span className="profile-rating-title">{title}</span>
                 <span className="profile-rating-meta">
