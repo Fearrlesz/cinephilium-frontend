@@ -7,6 +7,11 @@ const API_ORIGIN = (
 
 const TMDB_PREFIX = 'https://image.tmdb.org/t/p/';
 const PROXY_PATH = '/api/tmdb-image';
+// Формат просим явно. Серверный `auto` смотрит на Accept и может выбрать
+// формат, который на 0.1 vCPU кодируется в десятки раз дольше (AVIF), из-за
+// чего страница фильма с 20–30 постерами вешает весь бэкенд. WebP дешевле
+// на порядок и поддерживается всеми целевыми браузерами.
+const PROXY_FORMAT = 'webp';
 
 // Размеры TMDB для srcset. Сетке каталога на 200 px хватает w342 при DPR 2,
 // но браузер сам выберет нужный вариант из набора — здесь важно не отдавать
@@ -32,12 +37,23 @@ export const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
 );
 
 function proxyUrl(size, path) {
-  return `${API_ORIGIN}${PROXY_PATH}?size=${encodeURIComponent(size)}&path=${encodeURIComponent(path)}`;
+  return `${API_ORIGIN}${PROXY_PATH}?size=${encodeURIComponent(size)}&path=${encodeURIComponent(path)}&fmt=${PROXY_FORMAT}`;
 }
 
 function withSize(url, size) {
   if (!size) return url;
   return url.replace(/([?&]size=)[^&]*/, `$1${encodeURIComponent(size)}`);
+}
+
+/**
+ * Проставляет формат в готовую ссылку прокси. Ссылки с бэкенда
+ * (`poster`/`posterUrl`) приходят без `fmt`; если оставить их как есть,
+ * прокси уйдёт в `auto` и снова будет решать по Accept.
+ */
+function withFormat(url) {
+  if (!url.includes(PROXY_PATH)) return url;
+  if (/([?&])fmt=/.test(url)) return url.replace(/([?&]fmt=)[^&]*/, `$1${PROXY_FORMAT}`);
+  return `${url}${url.includes('?') ? '&' : '?'}fmt=${PROXY_FORMAT}`;
 }
 
 /**
@@ -53,18 +69,18 @@ export function getPosterUrl(poster, fallbackSize = 'w500', size = '') {
 
   // Уже наш прокси — относительный путь.
   if (poster.startsWith(PROXY_PATH)) {
-    return withSize(`${API_ORIGIN}${poster}`, size);
+    return withFormat(withSize(`${API_ORIGIN}${poster}`, size));
   }
 
   // Наш прокси с чужим/локальным хостом — подменяем только origin.
   if (poster.includes(`${PROXY_PATH}?`)) {
-    return withSize(poster.replace(/^https?:\/\/[^/]+/i, API_ORIGIN), size);
+    return withFormat(withSize(poster.replace(/^https?:\/\/[^/]+/i, API_ORIGIN), size));
   }
 
   // Старый алиас бэкенда /api/poster/<size>/<path>.
   if (poster.startsWith('/api/poster/')) {
     const alias = poster.replace(/^\/api\/poster\/[^/]+/, `/api/poster/${size || fallbackSize}`);
-    return `${API_ORIGIN}${alias}`;
+    return `${API_ORIGIN}${alias}${alias.includes('?') ? '&' : '?'}fmt=${PROXY_FORMAT}`;
   }
 
   // Прямая ссылка TMDB: переводим на прокси.
