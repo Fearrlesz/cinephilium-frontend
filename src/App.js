@@ -21,6 +21,7 @@ import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
+import SearchPalette from './components/SearchPalette/SearchPalette';
 
 // DECISION: lazy только для новых страниц (Person/Studio); перевод остальных
 // 14 страниц на lazy — отдельная задача (bundle budget), а не побочный эффект
@@ -108,6 +109,9 @@ function App() {
               <Route path="/reset-password" element={<ResetPasswordPage />} />
             </Route>
           </Routes>
+        {/* Палитра внутри Router: открывается с любой страницы, включая
+            админку и формы входа, и умеет navigate. */}
+        <SearchPalette />
         </ErrorBoundary>
       </Router>
       <NotificationModal

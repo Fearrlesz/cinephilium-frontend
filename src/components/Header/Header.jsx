@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession, logout as apiLogout } from '../../api/client';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
 import NotificationBell from '../NotificationBell/NotificationBell';
+import { openSearchPalette } from '../SearchPalette/SearchPalette';
 import './Header.css';
 
 const NAV = [
@@ -86,7 +87,7 @@ function Header() {
         </nav>
 
         <div className="tools">
-          <Link to="/catalog?focus=search" className="tool-link tool-search">
+          <Link to="/catalog?focus=search" className="tool-link tool-search" aria-haspopup="dialog" onClick={event => { event.preventDefault(); openSearchPalette(); }}>
             Поиск
           </Link>
           <Link to="/contact" className="tool-link tool-contact">
@@ -138,7 +139,7 @@ function Header() {
                 {item.label}
               </Link>
             ))}
-            <Link to="/catalog?focus=search" className="hdr-mobile-link">Поиск</Link>
+            <button type="button" className="hdr-mobile-link" onClick={openSearchPalette}>Поиск</button>
             <Link to="/contact" className="hdr-mobile-link">Связь с админами</Link>
             {user?.isAdmin && <Link to="/admin" className="hdr-mobile-link">Админка</Link>}
           </nav>

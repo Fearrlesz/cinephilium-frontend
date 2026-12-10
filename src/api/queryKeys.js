@@ -37,6 +37,10 @@ export const queryKeys = {
   // Каталог: параметры фильтров/сортировки + страница.
   catalog: (params = {}) => ['catalog', normalizeParams(params)],
 
+  // Единый поиск. limit входит в ключ: палитра (8) и каталог (6) не должны
+  // делить кэш и получать чужой размер выдачи.
+  search: (params = {}) => ['search', normalizeParams(params)],
+
   // Справочники и подборки.
   facets: ['facets'],
   top: (sort = 'rating') => ['top', sort || 'rating'],

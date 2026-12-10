@@ -5,6 +5,7 @@ import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import useModal from '../../hooks/useModal';
+import useDebouncedValue from '../../hooks/useDebouncedValue';
 import PosterImage from '../../components/PosterImage/PosterImage';
 import Seo from '../../components/Seo/Seo';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
@@ -39,6 +40,50 @@ async function fetchCatalogPage(filters, page) {
   };
 }
 
+// Подсказки каталога берут тот же /api/search, что и палитра: фильмы, люди и
+// студии ведут на свои страницы. В списке — шесть ближайших вариантов.
+const SUGGEST_LIMIT = 6;
+
+async function fetchSuggestions(query) {
+  const { data } = await api.get('/search', { params: { q: query, limit: SUGGEST_LIMIT } });
+  return data;
+}
+
+function buildSuggestions(data) {
+  const items = [];
+
+  for (const film of data?.films || []) {
+    items.push({
+      key: `film-${film._id}`,
+      href: `/film/${film._id}`,
+      label: film.title || '',
+      meta: [film.year ? String(film.year) : '', 'фильм'].filter(Boolean).join(' · ')
+    });
+  }
+
+  for (const person of data?.persons || []) {
+    if (!person.id) continue;
+    items.push({
+      key: `person-${person.id}`,
+      href: `/person/${person.id}`,
+      label: person.name || '',
+      meta: person.department || 'человек'
+    });
+  }
+
+  for (const studio of data?.studios || []) {
+    if (!studio.id) continue;
+    items.push({
+      key: `studio-${studio.id}`,
+      href: `/studio/${studio.id}`,
+      label: studio.name || '',
+      meta: studio.country ? `${studio.country} · студия` : 'студия'
+    });
+  }
+
+  return items.slice(0, SUGGEST_LIMIT);
+}
+
 function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
@@ -54,6 +99,8 @@ function CatalogPage() {
   const [queryDraft, setQueryDraft] = useState(q);
   const [yearFromDraft, setYearFromDraft] = useState(yearFrom);
   const [yearToDraft, setYearToDraft] = useState(yearTo);
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestActive, setSuggestActive] = useState(-1);
   const inputRef = useRef(null);
 
   const baseParams = useMemo(() => {
@@ -117,6 +164,24 @@ function CatalogPage() {
 
   const facets = facetsQuery.data || { genres: [], years: { min: null, max: null } };
 
+  // Подсказки под строкой поиска. Тот же debounce 200 мс, что в палитре, и
+  // тот же ключ кэша по q: повторный ввод не дёргает сервер лишний раз.
+  const suggestFor = useDebouncedValue(queryDraft.trim(), 200);
+  const suggestQuery = useQuery({
+    queryKey: queryKeys.search({ q: suggestFor, limit: SUGGEST_LIMIT }),
+    queryFn: () => fetchSuggestions(suggestFor),
+    enabled: suggestOpen && suggestFor.length >= 2,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000
+  });
+  const suggestions = useMemo(
+    () => buildSuggestions(suggestQuery.data),
+    [suggestQuery.data]
+  );
+  const showSuggest = suggestOpen && suggestFor.length >= 2;
+
+  useEffect(() => { setSuggestActive(-1); }, [suggestFor, suggestQuery.data]);
+
   useEffect(() => { setQueryDraft(q); }, [q]);
   useEffect(() => { setYearFromDraft(yearFrom); }, [yearFrom]);
   useEffect(() => { setYearToDraft(yearTo); }, [yearTo]);
@@ -153,7 +218,43 @@ function CatalogPage() {
 
   const applySearch = (event) => {
     event.preventDefault();
+    setSuggestOpen(false);
+    setSuggestActive(-1);
     updateParam('q', queryDraft.trim());
+  };
+
+  const goSuggestion = (item) => {
+    if (!item) return;
+    setSuggestOpen(false);
+    setSuggestActive(-1);
+    navigate(item.href);
+  };
+
+  // Enter без выбранной подсказки остаётся submit-ом формы: уходим в каталог
+  // с ?q=, сохраняя остальные параметры URL. Стрелки работают только по
+  // видимому списку, поэтому не перехватывают Enter, когда его нет.
+  const handleSearchKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      setSuggestOpen(false);
+      setSuggestActive(-1);
+      return;
+    }
+    if (!showSuggest || suggestions.length === 0) return;
+
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setSuggestActive(current => (current + 1) % suggestions.length);
+      return;
+    }
+    if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setSuggestActive(current => (current <= 0 ? suggestions.length - 1 : current - 1));
+      return;
+    }
+    if (event.key === 'Enter' && suggestActive >= 0) {
+      event.preventDefault();
+      goSuggestion(suggestions[suggestActive]);
+    }
   };
 
   const applyYear = (name, value) => {
@@ -215,6 +316,19 @@ function CatalogPage() {
       openLoginPrompt('import');
       return;
     }
+    setTmdbError('');
+    setAddOpen(true);
+  };
+
+  // Пустая выдача: сразу предлагаем TMDB с уже введённым запросом. Запрос к
+  // TMDB уходит только после явной кнопки в модалке — не на каждый кейстрок.
+  const openTmdbSearch = () => {
+    if (!localStorage.getItem('token')) {
+      openLoginPrompt('import');
+      return;
+    }
+    setTmdbQuery((q || queryDraft).trim());
+    setTmdbResults([]);
     setTmdbError('');
     setAddOpen(true);
   };
@@ -292,11 +406,54 @@ function CatalogPage() {
             className="catalog-input"
             type="search"
             value={queryDraft}
-            onChange={(event) => setQueryDraft(event.target.value)}
+            onChange={(event) => { setQueryDraft(event.target.value); setSuggestActive(-1); }}
+            onFocus={() => setSuggestOpen(true)}
+            onBlur={() => setSuggestOpen(false)}
+            onKeyDown={handleSearchKeyDown}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showSuggest && (suggestQuery.isFetching || suggestions.length > 0 || Boolean(suggestQuery.data))}
+            aria-controls="catalog-suggest-listbox"
+            aria-activedescendant={suggestActive >= 0 ? `catalog-suggestion-${suggestActive}` : undefined}
             placeholder="Поиск по каталогу"
             aria-label="Поиск по каталогу"
           />
           <button type="submit" className="btn-primary catalog-search-btn">Найти</button>
+          {showSuggest && (
+            <div
+              className="catalog-suggest"
+              id="catalog-suggest-listbox"
+              role="listbox"
+              aria-label="Подсказки поиска"
+              onMouseDown={(event) => event.preventDefault()}
+            >
+              {suggestQuery.isFetching && !suggestQuery.data && (
+                <p className="catalog-suggest-note">Ищем…</p>
+              )}
+              {!suggestQuery.isFetching && suggestQuery.data && suggestions.length === 0 && (
+                <p className="catalog-suggest-note">Ничего не нашли</p>
+              )}
+              {suggestions.map((item, index) => (
+                <button
+                  key={item.key}
+                  id={`catalog-suggestion-${index}`}
+                  type="button"
+                  role="option"
+                  aria-selected={suggestActive === index}
+                  tabIndex={-1}
+                  className={`catalog-suggest-item${suggestActive === index ? ' is-active' : ''}`}
+                  onMouseEnter={() => setSuggestActive(index)}
+                  onClick={() => goSuggestion(item)}
+                >
+                  <span className="catalog-suggest-label">{item.label}</span>
+                  <span className="catalog-suggest-meta">{item.meta}</span>
+                </button>
+              ))}
+              <p className="catalog-suggest-note catalog-suggest-note--hint">
+                Enter — результаты каталога, Esc — закрыть
+              </p>
+            </div>
+          )}
         </form>
         <button type="button" className="btn-ghost catalog-add-btn" onClick={openAdd}>
           Добавить фильм
@@ -406,7 +563,8 @@ function CatalogPage() {
         </div>
       ) : films.length === 0 ? (
         <div className="catalog-empty">
-          <p>Ничего не найдено. Похоже, такого в каталоге нет! Может, пополните его?)</p>
+          <p>Ничего не нашли.</p>
+          <button type="button" className="btn-primary" onClick={openTmdbSearch}>Найти в TMDB</button>
           {hasFilters ? (
             <button type="button" className="btn-ghost" onClick={resetFilters}>Сбросить фильтры</button>
           ) : (
