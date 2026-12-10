@@ -60,7 +60,15 @@ function usePageHidden() {
  * из десяти: так анимация не зависит от числа событий и не «прыгает» на
  * зацикливании.
  */
-function ActivityFeed({ events, loading }) {
+function ActivityFeed({
+  events,
+  loading,
+  feedSwitch = null,
+  emptyTitle = 'Пока тихо',
+  emptyText = 'Оцените фильм или добавьте его в каталог — событие появится здесь.',
+  emptyLink = '/catalog',
+  emptyLinkLabel = 'В каталог →'
+}) {
   const cards = useMemo(() => normalizeEvents(events).map(buildActivity), [events]);
   const count = cards.length;
 
@@ -236,6 +244,8 @@ function ActivityFeed({ events, loading }) {
       <div className="af__head">
         <h2 className="af__title" id="af-title">Последние события</h2>
 
+        {feedSwitch && <div className="af__switch">{feedSwitch}</div>}
+
         <div className="af__tools">
           {count > 0 && (
             <span className="af__count" aria-hidden="true">
@@ -305,12 +315,12 @@ function ActivityFeed({ events, loading }) {
         {!loading && count === 0 && (
           <div className="af-empty">
             <div>
-              <p className="af-empty__title">Пока тихо</p>
+              <p className="af-empty__title">{emptyTitle}</p>
               <p className="af-empty__text">
-                Оцените фильм или добавьте его в каталог — событие появится здесь.
+                {emptyText}
               </p>
             </div>
-            <Link className="af-empty__link" to="/catalog">В каталог →</Link>
+            <Link className="af-empty__link" to={emptyLink}>{emptyLinkLabel}</Link>
           </div>
         )}
 

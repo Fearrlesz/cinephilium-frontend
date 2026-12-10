@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession, logout as apiLogout } from '../../api/client';
 import { useCurrentUser } from '../../hooks/useCurrentUser';
+import NotificationBell from '../NotificationBell/NotificationBell';
 import './Header.css';
 
 const NAV = [
@@ -95,6 +96,7 @@ function Header() {
           </Link>
           {user ? (
             <>
+              <NotificationBell />
               <Link
                 to="/profile"
                 className="avatar"

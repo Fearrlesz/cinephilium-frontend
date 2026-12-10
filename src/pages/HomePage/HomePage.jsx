@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
@@ -6,6 +6,7 @@ import { queryKeys } from '../../api/queryKeys';
 import ActivityFeed from '../../components/ActivityFeed/ActivityFeed';
 import RecommendationsBlock from '../../components/Recommendations/RecommendationsBlock';
 import useActivityEvents from '../../hooks/useActivityEvents';
+import useCurrentUser from '../../hooks/useCurrentUser';
 import Seo from '../../components/Seo/Seo';
 import { DEFAULT_DESCRIPTION, defaultOgImage } from '../../utils/seo';
 import PosterImage from '../../components/PosterImage/PosterImage';
@@ -19,11 +20,61 @@ const SORTS = [
 
 const HOME_SECTION_STALE_TIME = 2 * 60_000;
 
+// «Все / Подписки» помнит выбор между заходами. Ключ с префиксом сайта, чтобы
+// не конфликтовать с другими localStorage-ключами и чужими вкладками.
+const FEED_FILTER_KEY = 'cinephilium.feedFilter';
+
+function readFeedFilter() {
+  try {
+    return localStorage.getItem(FEED_FILTER_KEY) === 'following' ? 'following' : 'all';
+  } catch {
+    return 'all';
+  }
+}
+
 function HomePage() {
   const [sortType, setSortType] = useState('technical');
   const [heroQuery, setHeroQuery] = useState('');
-  const { events, loading: eventsLoading } = useActivityEvents();
+  const [feedFilter, setFeedFilter] = useState(readFeedFilter);
+  const { isAuthenticated, isLoading: userLoading } = useCurrentUser();
+  const { events, loading: eventsLoading } = useActivityEvents({ filter: feedFilter });
   const navigate = useNavigate();
+
+  // Гость не должен застрять на «Подписках» после выхода из аккаунта.
+  useEffect(() => {
+    // Ждём загрузку сессии: иначе на первом рендере гость сбросит сохранённый
+    // выбор ещё до того, как станет известно, что пользователь авторизован.
+    if (userLoading || isAuthenticated || feedFilter !== 'following') return;
+    setFeedFilter('all');
+    try { localStorage.setItem(FEED_FILTER_KEY, 'all'); } catch { /* приватный режим */ }
+  }, [isAuthenticated, userLoading, feedFilter]);
+
+  const changeFeedFilter = (value) => {
+    if (value === feedFilter) return;
+    setFeedFilter(value);
+    try { localStorage.setItem(FEED_FILTER_KEY, value); } catch { /* приватный режим */ }
+  };
+
+  const feedSwitch = isAuthenticated ? (
+    <>
+      <button
+        type="button"
+        className={`af__switch-btn${feedFilter === 'all' ? ' is-active' : ''}`}
+        aria-pressed={feedFilter === 'all'}
+        onClick={() => changeFeedFilter('all')}
+      >
+        Все
+      </button>
+      <button
+        type="button"
+        className={`af__switch-btn${feedFilter === 'following' ? ' is-active' : ''}`}
+        aria-pressed={feedFilter === 'following'}
+        onClick={() => changeFeedFilter('following')}
+      >
+        Подписки
+      </button>
+    </>
+  ) : null;
 
   // DECISION: топ и «новые» — два независимых запроса со staleTime 2 минуты.
   // keepPreviousData на топе: переключение оси показывает старые карточки, пока
@@ -151,7 +202,17 @@ function HomePage() {
         )}
       </section>
 
-      <ActivityFeed events={events} loading={eventsLoading} />
+      <ActivityFeed
+        events={events}
+        loading={eventsLoading}
+        feedSwitch={feedSwitch}
+        emptyTitle={feedFilter === 'following' ? 'Вы пока ни на кого не подписаны' : undefined}
+        emptyText={feedFilter === 'following'
+          ? 'Найдите участников в топе и подпишитесь — их события появятся здесь.'
+          : undefined}
+        emptyLink={feedFilter === 'following' ? '/top' : undefined}
+        emptyLinkLabel={feedFilter === 'following' ? 'Топ участников →' : undefined}
+      />
 
       <section className="home-section">
         <div className="home-section-head">
