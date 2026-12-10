@@ -189,6 +189,7 @@
 
 .hdr-mobile-link {
   padding: 12px 0;
+  text-align: left;
   border-bottom: 1px solid var(--line-faint);
   font-family: var(--mono);
   font-size: 12px;
