@@ -8,8 +8,18 @@ const COMMENTS_LIMIT = 10;
 const REVIEWS_LIMIT = 10;
 const USERS_LIMIT = 20;
 
-function errorMessage(err, fallback) {
-  return err?.response?.data?.error || fallback;
+/**
+ * Текст ошибки запроса или пустая строка, если ошибки нет.
+ *
+ * DECISION: без `if (!err) return ''` фолбэк возвращался всегда — даже когда
+ * запрос не падал. Первая страница списков приходит в бандле (initialData),
+ * отдельный запрос при этом не уходит, `query.error` === null, и секции
+ * рисовали «Не удалось загрузить комментарии/рецензии/оценивших» рядом с
+ * корректными данными.
+ */
+export function errorMessage(err, fallback) {
+  if (!err) return '';
+  return err.response?.data?.error || fallback;
 }
 
 // Один запрос на экран: бандл уже содержит фильм, состояние зрителя и первые
