@@ -198,12 +198,14 @@ function RatingsTab({ userId, isOwnProfile }) {
                   sizes="(max-width: 620px) 45vw, 220px"
                 />
                 <span className="profile-rating-title">{title}</span>
-                {film.year && <span className="profile-rating-year">{film.year}</span>}
-                <span
-                  className={`profile-rating-score${isVibe ? ' is-vibe' : ''}${score == null && !isVibe ? ' is-empty' : ''}`}
-                  style={score == null ? undefined : { color: getScoreColor(score) }}
-                >
-                  {isVibe ? formatVibe(rating.vibe) : score == null ? '—' : score}
+                <span className="profile-rating-meta">
+                  <span className="profile-rating-year">{film.year || '-'}</span>
+                  <span
+                    className={`profile-rating-score${isVibe ? ' is-vibe' : ''}${score == null && !isVibe ? ' is-empty' : ''}`}
+                    style={score == null ? undefined : { color: getScoreColor(score) }}
+                  >
+                    {isVibe ? formatVibe(rating.vibe) : score == null ? '—' : score}
+                  </span>
                 </span>
               </Link>
             );
