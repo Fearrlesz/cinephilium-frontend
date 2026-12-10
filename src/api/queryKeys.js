@@ -40,7 +40,8 @@ export const queryKeys = {
   // Справочники и подборки.
   facets: ['facets'],
   top: (sort = 'rating') => ['top', sort || 'rating'],
-  events: ['events'],
+  // Лента: ключ включает фильтр, иначе «Все» и «Подписки» перетирали бы кэш.
+  events: filter => ['events', filter || 'all'],
   recommendations: ['recommendations'],
   // Гостевая подборка: отдельный ключ, чтобы вход/выход не смешивал кэши.
   recommendationsGuest: ['recommendationsGuest'],
@@ -52,6 +53,10 @@ export const queryKeys = {
   // Люди.
   person: id => ['person', String(id)],
   critic: ['critic'],
+
+  // Социальный граф: списки подписчиков/подписок и личные уведомления.
+  follows: (id, kind) => ['follows', String(id), kind || 'followers'],
+  notifications: ['notifications'],
 
   // Профиль: публичный и свой, по вкладкам.
   profile: id => ['profile', String(id)],

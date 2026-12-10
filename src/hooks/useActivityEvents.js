@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import api from '../api/client';
+import api, { getAccessToken } from '../api/client';
 import { queryKeys } from '../api/queryKeys';
 import { getTimeAgo } from '../utils/ratingUtils';
 
@@ -9,15 +9,14 @@ const VALID_EVENT_TYPES = ['rating', 'vibe', 'review', 'comment', 'film_add', 'a
 // Лента событий полностью серверная: бэкенд сам создаёт события при оценках,
 // рецензиях, комментариях и модерации.
 //
-// DECISION: события живут в общем кэше react-query (queryKeys.events), а не в
-// локальном useState. Из-за этого главная и страница фильма делят один список
-// (addEvent пишет в тот же кэш), а возврат на главную не перезапрашивает ленту.
-// Опрос — раз в 60 секунд и только при видимой вкладке: refetchInterval: false
-// в фоне, плюс refetchIntervalInBackground: false страхует от тика в бэкграунде.
+// DECISION: события живут в общем кэше react-query (queryKeys.events(filter)).
+// Ключ включает фильтр, поэтому «Все» и «Подписки» — два независимых кэша:
+// переключение не смешивает списки и не требует повторного запроса при
+// возврате. Инвалидация по префиксу ['events'] сбрасывает оба.
+// Опрос — раз в 60 секунд и только при видимой вкладке.
 // enabled: false — странице нужен только addEvent (оптимистичная запись в кэш),
-// а сама лента не читается. Так страница фильма не платит лишним GET /events
-// и укладывается в «один запрос на экран».
-function useActivityEvents({ enabled = true } = {}) {
+// а сама лента не читается.
+function useActivityEvents({ enabled = true, filter = 'all' } = {}) {
   const queryClient = useQueryClient();
   const [isVisible, setIsVisible] = useState(() => (
     typeof document === 'undefined' ? true : document.visibilityState === 'visible'
@@ -31,9 +30,11 @@ function useActivityEvents({ enabled = true } = {}) {
   }, []);
 
   const eventsQuery = useQuery({
-    queryKey: queryKeys.events,
+    queryKey: queryKeys.events(filter),
     queryFn: async () => {
-      const response = await api.get('/events');
+      const response = await api.get('/events', {
+        params: filter === 'following' ? { filter } : undefined
+      });
       if (!Array.isArray(response.data)) return [];
       return response.data.map(event => ({
         ...event,
@@ -42,7 +43,8 @@ function useActivityEvents({ enabled = true } = {}) {
       }));
     },
     staleTime: 30_000,
-    enabled,
+    // Гостю filter=following бэкенд отвечает 401 — запрос не нужен вовсе.
+    enabled: enabled && (filter !== 'following' || Boolean(getAccessToken())),
     refetchInterval: isVisible ? 60_000 : false,
     refetchIntervalInBackground: false
   });
@@ -76,18 +78,18 @@ function useActivityEvents({ enabled = true } = {}) {
       filmId: filmId || 'system'
     };
 
-    queryClient.setQueryData(queryKeys.events, old => [newEvent, ...(old || [])].slice(0, 50));
+    queryClient.setQueryData(queryKeys.events(filter), old => [newEvent, ...(old || [])].slice(0, 50));
     // Кэш помечаем устаревшим: на главной лента перезапросится и покажет
     // настоящее событие с сервера вместо локальной копии. Если главная не
     // открыта, запрос не уйдёт — данные обновятся при следующем монтировании.
-    queryClient.invalidateQueries({ queryKey: queryKeys.events, refetchType: 'active' });
+    queryClient.invalidateQueries({ queryKey: ['events'], refetchType: 'active' });
     return true;
-  }, [queryClient]);
+  }, [queryClient, filter]);
 
   const removeEvent = useCallback(async (eventId) => {
     // Серверные эндпоинты удаления событий не поддерживаются — скрываем локально.
-    queryClient.setQueryData(queryKeys.events, old => (old || []).filter(event => event._id !== eventId));
-  }, [queryClient]);
+    queryClient.setQueryData(queryKeys.events(filter), old => (old || []).filter(event => event._id !== eventId));
+  }, [queryClient, filter]);
 
   const syncPendingEvents = useCallback(async () => {}, []);
 

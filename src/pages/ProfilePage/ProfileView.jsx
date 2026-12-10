@@ -61,6 +61,20 @@ function ProfileView({ userId, isOwnProfile, initialUser = null }) {
     }));
   }, [patchUser]);
 
+  // Подписка/отписка: сервер уже вернул новый followersCount, поэтому патчим
+  // карточку сразу, не ожидая refetch профиля.
+  const handleFollowChange = useCallback((following, data) => {
+    patchUser(current => ({
+      ...current,
+      isFollowing: following,
+      followersCount: data?.followersCount ?? current.followersCount,
+      counters: {
+        ...(current.counters || {}),
+        followers: data?.followersCount ?? current.counters?.followers
+      }
+    }));
+  }, [patchUser]);
+
   const handleWatchRemoved = useCallback(() => {
     patchUser(current => ({
       ...current,
@@ -150,6 +164,7 @@ function ProfileView({ userId, isOwnProfile, initialUser = null }) {
         user={user}
         isOwnProfile={isOwnProfile}
         onPrivacyChange={handlePrivacyChange}
+        onFollowChange={handleFollowChange}
       />
 
       {/* Карта вкуса — только владельцу: это агрегаты его оценок, не публичная

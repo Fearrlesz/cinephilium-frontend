@@ -1,0 +1,51 @@
+.follow-button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.follow-btn {
+  border: 1px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  padding: 7px 14px;
+  background: transparent;
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.follow-btn:hover {
+  border-color: var(--azure);
+  color: var(--azure-bright);
+}
+
+.follow-btn.is-on {
+  border-color: var(--line-strong);
+  color: var(--ink-muted);
+}
+
+.follow-btn.is-on:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.follow-btn:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.follow-error {
+  margin: 0;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  line-height: 1.4;
+  text-align: right;
+}

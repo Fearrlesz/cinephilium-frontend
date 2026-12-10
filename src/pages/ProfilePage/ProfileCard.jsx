@@ -1,9 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
+import FollowButton from '../../components/FollowButton/FollowButton';
+import FollowListModal from '../../components/FollowListModal/FollowListModal';
 import { formatDate } from '../../utils/ratingUtils';
 import ProfileSettings from './ProfileSettings';
 
-function ProfileCard({ user, isOwnProfile, onPrivacyChange }) {
+function ProfileCard({ user, isOwnProfile, onPrivacyChange, onFollowChange }) {
+  const [listKind, setListKind] = useState(null);
+
   if (!user) return null;
 
   const counters = user.counters || {};
@@ -12,6 +16,12 @@ function ProfileCard({ user, isOwnProfile, onPrivacyChange }) {
     ?? (Array.isArray(user.achievements) ? user.achievements.length : 0);
   const pinned = user.pinnedAchievement;
   const hiddenForViewer = Boolean(user.isHidden) && !isOwnProfile;
+  const targetUserId = user._id || user.id;
+
+  // Аддитивные followersCount/followingCount из GET /users/:id; counters —
+  // фолбэк для старых ответов и собственного /auth/me.
+  const followersCount = user.followersCount ?? counters.followers ?? 0;
+  const followingCount = user.followingCount ?? counters.following ?? 0;
 
   const stats = hiddenForViewer
     ? []
@@ -83,6 +93,36 @@ function ProfileCard({ user, isOwnProfile, onPrivacyChange }) {
         )}
 
         {!hiddenForViewer && (
+          <div className="profile-social">
+            <button
+              type="button"
+              className="profile-social-btn"
+              onClick={() => setListKind('followers')}
+            >
+              <span className="profile-social-label">Подписчики</span>
+              <strong className="profile-social-value">{followersCount}</strong>
+            </button>
+
+            <button
+              type="button"
+              className="profile-social-btn"
+              onClick={() => setListKind('following')}
+            >
+              <span className="profile-social-label">Подписки</span>
+              <strong className="profile-social-value">{followingCount}</strong>
+            </button>
+
+            {!isOwnProfile && targetUserId && (
+              <FollowButton
+                userId={targetUserId}
+                initialFollowing={Boolean(user.isFollowing)}
+                onChanged={onFollowChange}
+              />
+            )}
+          </div>
+        )}
+
+        {!hiddenForViewer && (
           <div className="profile-achievement-row">
             {!pinned && (
               <span className="profile-pinned-empty">Достижение не закреплено</span>
@@ -93,6 +133,14 @@ function ProfileCard({ user, isOwnProfile, onPrivacyChange }) {
           </div>
         )}
       </div>
+
+      {listKind && targetUserId && (
+        <FollowListModal
+          userId={targetUserId}
+          kind={listKind}
+          onClose={() => setListKind(null)}
+        />
+      )}
     </section>
   );
 }

@@ -1,0 +1,191 @@
+.bell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.bell-btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+
+.bell-btn:hover {
+  color: var(--ink);
+}
+
+.bell-svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.bell-badge {
+  position: absolute;
+  top: -2px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 100px;
+  background: var(--azure);
+  color: var(--void);
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.bell-pop {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: min(360px, calc(100vw - 32px));
+  max-height: 420px;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  border: 1px solid var(--line-strong);
+  background: var(--surface-2);
+}
+
+.bell-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bell-pop-title {
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.bell-mark {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.bell-mark:hover {
+  color: var(--ink-soft);
+}
+
+.bell-mark:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.bell-empty {
+  margin: 0;
+  padding: 16px 12px;
+  color: var(--ink-faint);
+  font-family: var(--sans);
+  font-size: 12px;
+}
+
+.bell-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bell-item {
+  display: block;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line-faint);
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.bell-item:hover {
+  background: var(--surface);
+}
+
+.bell-item.is-unread {
+  position: relative;
+}
+
+.bell-item.is-unread::before {
+  content: '';
+  position: absolute;
+  top: 9px;
+  bottom: 9px;
+  left: 0;
+  width: 2px;
+  background: var(--azure);
+}
+
+.bell-item-message {
+  display: block;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.bell-item-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.04em;
+}
+
+.bell-item-actor {
+  color: var(--ink-muted);
+}
+
+.bell-item-film {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bell-item-time {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.bell-btn:focus-visible,
+.bell-mark:focus-visible,
+.bell-item:focus-visible {
+  outline: 1px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .bell-pop {
+    right: -44px;
+    width: min(340px, calc(100vw - 24px));
+  }
+}
