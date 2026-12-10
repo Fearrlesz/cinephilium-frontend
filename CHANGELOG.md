@@ -1,6 +1,43 @@
 # Changelog — Cinephilium Frontend 4.13.0
 
-**Дата и время среза: 14.11.2026 (Europe/Moscow, UTC+03:00)**
+**Дата и время среза: 10.12.2026 (Europe/Moscow, UTC+03:00)**
+
+## Релизная цепочка — SEO, react-query, соцграф, поиск и перф
+
+**Дата: 10.12.2026.**
+
+### Смысл
+
+11 коммитов одним релизом: сначала закрываем базовые вещи (404, ErrorBoundary,
+возврат скролла, заголовки), затем переводим экраны на react-query, добавляем
+SEO, похожие фильмы, карту вкуса, подписки с уведомлениями и палитру поиска.
+
+### Что изменено
+
+- UX: 404 внутри лейаута, `ErrorBoundary`, `ScrollToTop`, title страниц;
+  неизвестный маршрут больше не оставляет пустой экран.
+- Производительность: baseline Lighthouse и размеров бандла
+  (`docs/PERF_BASELINE.md`), ленивые изображения и `PosterImage`.
+- CI: `.github/workflows/test.yml` — `npm ci`, `npm test -- --watchAll=false`
+  и production `npm run build` на каждый push/PR.
+- SEO: `<Seo />`, `useSeo`, canonical/OG/Twitter/JSON-LD, `public/robots.txt`,
+  `sitemap.xml` через rewrite на бэкенд; инструкция — `SEO.md`.
+- Данные: `@tanstack/react-query` (`api/queryClient.js`, `api/queryKeys.js`,
+  `api/authSync.js`); фильм, каталог, главная, критик и профиль читают кэш и
+  инвалидируют его после оценок, лайков и подписок.
+- Рекомендации: ряд «Для вас», гостевая подборка, карта вкуса, похожие фильмы
+  на странице фильма.
+- Соцграф: `FollowButton`, `FollowListModal`, лента подписок,
+  `NotificationBell` и `NotificationModal`, настройки уведомлений.
+- Поиск: палитра ⌘K/Ctrl+K (`SearchPalette`) с подсказками каталога, debounce,
+  клавиатурная навигация и пустые состояния.
+- Служебные страницы получили `noindex`; 404 — `noindex, nofollow`.
+
+### Проверка
+
+- `npm test` — 5 suites / 32 tests passed.
+- `npm run build` — успешно, включая `postbuild` prerender метаданных.
+- `npm ci` — lock синхронизирован (`eab172f`).
 
 ## ЛЕНТА — карточки событий вместо строк
 
