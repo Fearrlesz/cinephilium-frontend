@@ -504,7 +504,7 @@
 
 .profile-ratings-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -799,7 +799,7 @@
 
 .profile-skeleton--grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -876,13 +876,6 @@
 
   .profile-social .follow-button {
     align-items: flex-start;
-  }
-}
-
-@media (max-width: 1024px) {
-  .profile-ratings-grid,
-  .profile-skeleton--grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 

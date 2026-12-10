@@ -138,7 +138,7 @@ function RatingsTab({ userId, isOwnProfile }) {
   } = usePagedList(`/users/${userId}/ratings?sort=${sort}`, 12);
 
   if (hidden) return <ProfileEmpty>Оценки недоступны.</ProfileEmpty>;
-  if (loading && items.length === 0) return <TabSkeleton variant="grid" count={5} />;
+  if (loading && items.length === 0) return <TabSkeleton variant="grid" count={4} />;
   if (error && items.length === 0) return <ProfileError>{error}</ProfileError>;
 
   const pages = Number(pagination?.pages) || 1;
@@ -194,8 +194,8 @@ function RatingsTab({ userId, isOwnProfile }) {
                   poster={poster}
                   posterColor={film.posterColor}
                   alt={title}
-                  size="w185"
-                  sizes="(max-width: 620px) 30vw, 150px"
+                  size="w342"
+                  sizes="(max-width: 620px) 45vw, 220px"
                 />
                 <span className="profile-rating-title">{title}</span>
                 {film.year && <span className="profile-rating-year">{film.year}</span>}
