@@ -8,8 +8,101 @@ import './TasteMap.css';
 
 const ROLE_WORDS = { director: 'режиссёр', actor: 'актёр' };
 
+// Источники canonical-весов из resolveCanonicalWeights. Ключи приходят с
+// бэкенда, человеческий текст живёт здесь.
+const CANONICAL_SOURCES = {
+  settings: 'весам из настроек',
+  'trimmed-window': 'урезанному среднему последних полных оценок',
+  'weighted-median-window': 'взвешенной медиане последних полных оценок',
+  'median-all': 'медиане всех полных оценок',
+  default: 'дефолтной схеме'
+};
+
 function plotLabel(preset) {
   return GENRE_LABELS[preset] || preset;
+}
+
+/**
+ * «Заявляю ↔ делаю»: декларативные веса блоков (среднее по полным оценкам)
+ * против canonicalWeights, с которыми реально работает движок рекомендаций.
+ *
+ * DECISION: не рисуем два отдельных блока — иначе пользователь сравнивает
+ * числа глазами. Ряд на блок: верхняя полоса — заявляю, нижняя — делает
+ * Кадрик, справа дельта в процентных пунктах.
+ */
+function WeightComparison({ profile }) {
+  const declaredByKey = new Map((profile.declared || []).map((entry) => [entry.key, entry.weight]));
+  const canonicalByKey = new Map((profile.canonical || []).map((entry) => [entry.key, entry.weight]));
+  const deltaByKey = new Map((profile.delta || []).map((entry) => [entry.key, entry.delta]));
+  const clampPercent = (value) => Math.max(0, Math.min(100, value || 0));
+
+  return (
+    <div className="taste-weights-section taste-dual-section">
+      <div className="taste-section-head">
+        <h3 className="taste-column-title">Заявляю ↔ делаю</h3>
+        <span className="taste-section-note">ваши веса против тех, с которыми считает Кадрик</span>
+      </div>
+
+      <ul className="taste-dual">
+        {CRITERIA_CONFIG.map((block, index) => {
+          const declared = declaredByKey.get(block.key);
+          const canonical = canonicalByKey.get(block.key);
+          const delta = deltaByKey.get(block.key);
+          const colors = BLOCK_COLORS[block.key];
+          return (
+            <li key={block.key} className="taste-dual-row">
+              <span className="taste-dual-label">{BLOCK_NAMES[index] || block.name}</span>
+
+              <span className="taste-dual-tracks">
+                <span
+                  className="taste-dual-track"
+                  title={`Заявляю: ${Number.isFinite(declared) ? `${Math.round(declared)}%` : '—'}`}
+                >
+                  <span
+                    className="taste-dual-fill taste-dual-fill--declared"
+                    style={{ width: `${clampPercent(declared)}%` }}
+                  />
+                </span>
+                <span
+                  className="taste-dual-track"
+                  title={`Кадрик считает: ${Number.isFinite(canonical) ? `${canonical.toFixed(1)}%` : '—'}`}
+                >
+                  <span
+                    className="taste-dual-fill"
+                    style={{ width: `${clampPercent(canonical)}%`, background: colors?.solid }}
+                  />
+                </span>
+              </span>
+
+              <span className="taste-dual-values">
+                <span className="taste-dual-numbers">
+                  {Number.isFinite(declared) ? `${Math.round(declared)}%` : '—'}
+                  <span className="taste-dual-arrow" aria-hidden="true">→</span>
+                  {Number.isFinite(canonical) ? `${canonical.toFixed(1)}%` : '—'}
+                </span>
+                {Number.isFinite(delta) && Math.abs(delta) >= 0.1 && (
+                  <span className={`taste-dual-delta ${delta > 0 ? 'is-up' : 'is-down'}`}>
+                    {formatDelta(delta)} п.п.
+                  </span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="taste-dual-legend">
+        <span><i className="taste-dual-swatch taste-dual-swatch--declared" aria-hidden="true" /> заявляю</span>
+        <span><i className="taste-dual-swatch" aria-hidden="true" /> Кадрик считает</span>
+      </div>
+
+      <p className={`taste-dual-meta${profile.fallback ? ' is-fallback' : ''}`}>
+        {profile.fallback
+          ? 'Полных оценок с корректными весами пока мало — Кадрик берёт дефолтную схему 30/25/20/15/10. Это ещё не ваш вкус.'
+          : `Кадрик сводит веса по ${CANONICAL_SOURCES[profile.source] || profile.source}, уверенность ${Math.round((profile.confidence || 0) * 100)}%.`}
+      </p>
+    </div>
+  );
 }
 
 /**
@@ -240,7 +333,9 @@ function TasteMap({ enabled = true }) {
         )}
       </div>
 
-      {summary.weightsCount > 0 && (
+      {summary.weightProfile ? (
+        <WeightComparison profile={summary.weightProfile} />
+      ) : summary.weightsCount > 0 && (
         <div className="taste-weights-section">
           <div className="taste-section-head">
             <h3 className="taste-column-title">Ваши веса блоков</h3>

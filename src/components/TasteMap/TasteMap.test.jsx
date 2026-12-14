@@ -38,6 +38,35 @@ const summary = {
     { key: 'style', average: 6, weight: 15, count: 4 }
   ],
   weightsCount: 4,
+  weightProfile: {
+    declared: [
+      { key: 'scenario', weight: 30 },
+      { key: 'characters', weight: 20 },
+      { key: 'visual', weight: 25 },
+      { key: 'sound', weight: 15 },
+      { key: 'style', weight: 10 }
+    ],
+    canonical: [
+      { key: 'scenario', weight: 27.5 },
+      { key: 'characters', weight: 18.2 },
+      { key: 'visual', weight: 24.1 },
+      { key: 'sound', weight: 20.4 },
+      { key: 'style', weight: 9.8 }
+    ],
+    delta: [
+      { key: 'scenario', declared: 30, canonical: 27.5, delta: 2.5 },
+      { key: 'characters', declared: 20, canonical: 18.2, delta: 1.8 },
+      { key: 'visual', declared: 25, canonical: 24.1, delta: 0.9 },
+      { key: 'sound', declared: 15, canonical: 20.4, delta: -5.4 },
+      { key: 'style', declared: 10, canonical: 9.8, delta: 0.2 }
+    ],
+    source: 'trimmed-window',
+    confidence: 0.77,
+    fallback: false,
+    fullRatings: 4,
+    windowSize: 4,
+    note: 'урезанное среднее по последним 4 полным оценкам'
+  },
   vibeTechGap: 1,
   consistency: { stdDev: 11.79, min: 50, max: 75 },
   extremes: {
@@ -69,7 +98,10 @@ test('карта рисует все 15 критериев, веса блоко�
   expect(html).toContain('15 критериев');
   expect(html).toContain('Сюжетная архитектура');
   expect(html).toContain('Художественный риск');
-  expect(html).toContain('Ваши веса блоков');
+  expect(html).toContain('Заявляю ↔ делаю');
+  expect(html).toContain('ваши веса против тех, с которыми считает Кадрик');
+  expect(html).toContain('уверенность 77%');
+  expect(html).toContain('п.п.');
   expect(html).toContain('25%');
   expect(html).toContain('Только в Cinephilium');
   expect(html).toContain('вайб против техники');
@@ -87,11 +119,30 @@ test('без полных оценок карта честно просит оц
     weightsCount: 0,
     criteria: summary.criteria.map((entry) => ({ ...entry, average: null, count: 0 })),
     blocks: summary.blocks.map((entry) => ({ ...entry, average: null, weight: null, count: 0 })),
+    weightProfile: null,
     extremes: { strongest: null, weakest: null },
     vibeTechGap: null
   });
 
   expect(html).toContain('Полных оценок пока нет');
-  expect(html).not.toContain('Ваши веса блоков');
+  expect(html).not.toContain('Заявляю ↔ делаю');
   expect(html).not.toContain('сильнейший критерий');
+});
+
+test('заглушка canonical подписана честно, а не как ваш вкус', () => {
+  const html = renderTasteMap({
+    ...summary,
+    weightProfile: {
+      ...summary.weightProfile,
+      canonical: summary.weightProfile.canonical.map((entry) => ({ ...entry, weight: 20 })),
+      source: 'default',
+      confidence: 0,
+      fallback: true
+    }
+  });
+
+  expect(html).toContain('Заявляю ↔ делаю');
+  expect(html).toContain('дефолтную схему');
+  expect(html).toContain('Это ещё не ваш вкус');
+  expect(html).not.toContain('уверенность 0%');
 });
