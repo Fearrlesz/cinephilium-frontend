@@ -129,6 +129,113 @@ test('без полных оценок карта честно просит оц
   expect(html).not.toContain('сильнейший критерий');
 });
 
+test('рисует T/M-квадрант, жанровую матрицу, слепые зоны и гибкость вкуса', () => {
+  const html = renderTasteMap({
+    ...summary,
+    techVibe: {
+      points: [
+        { filmId: 'f1', title: 'Титан', genre: 'драма', vibe: 8, tech: 70, recency: 1 },
+        { filmId: 'f2', title: 'Солярис', genre: 'фантастика', vibe: 9, tech: 80, recency: 0.5 }
+      ],
+      count: 2,
+      truncated: false,
+      vibeLever: {
+        perVibePoint: 3,
+        exceedsTechCount: 1,
+        exceedsTechShare: 0.5,
+        examples: [{ filmId: 'f1', title: 'Титан', vibe: 8, tech: 70, gap: 10 }]
+      }
+    },
+    genreWeightMatrix: {
+      rows: [
+        {
+          genre: 'драма',
+          preset: 'drama',
+          count: 4,
+          shrunk: false,
+          weights: [
+            { key: 'scenario', weight: 30 },
+            { key: 'characters', weight: 20 },
+            { key: 'visual', weight: 20 },
+            { key: 'sound', weight: 20 },
+            { key: 'style', weight: 10 }
+          ],
+          presetWeights: [
+            { key: 'scenario', weight: 25 },
+            { key: 'characters', weight: 20 },
+            { key: 'visual', weight: 20 },
+            { key: 'sound', weight: 15 },
+            { key: 'style', weight: 20 }
+          ],
+          delta: [
+            { key: 'scenario', delta: 5 },
+            { key: 'characters', delta: 0 },
+            { key: 'visual', delta: 0 },
+            { key: 'sound', delta: 5 },
+            { key: 'style', delta: -10 }
+          ]
+        },
+        {
+          genre: 'комедия',
+          preset: 'comedy',
+          count: 1,
+          shrunk: true,
+          weights: [{ key: 'scenario', weight: 27.5 }],
+          presetWeights: [{ key: 'scenario', weight: 30 }],
+          delta: [{ key: 'scenario', delta: -2.5 }]
+        }
+      ],
+      minRatings: 3
+    },
+    weightEntropy: {
+      count: 4,
+      rowEntropy: 0.75,
+      flexibility: 0.5,
+      distinctSchemes: 3,
+      manualOverrides: 1,
+      manualOverrideShare: 0.25,
+      meanPresetShift: 8.2,
+      meanCanonicalShift: 4.1,
+      frozenBySettings: false,
+      lastRatingShift: {
+        maxShift: 7.7,
+        deltas: [{ key: 'scenario', before: 32, after: 24.3, delta: -7.7 }]
+      }
+    }
+  });
+
+  // renderToString вставляет комментарии между текстовыми узлами — склеиваем.
+  const plain = html.replace(/<!-- -->/g, '');
+
+  expect(plain).toContain('T/M-квадрант');
+  expect(plain).toContain('Титан');
+  expect(plain).toContain('+1 к вайбу = +3.0');
+  expect(plain).toContain('вайб перекрывает технику в 50% полных оценок');
+  expect(plain).toContain('Жанровая матрица');
+  expect(plain).toContain('сжато');
+  expect(plain).toContain('+5');
+  expect(plain).toContain('−10');
+  expect(plain).toContain('Слепые зоны');
+  expect(plain).toContain('скорость сама по себе');
+  expect(plain).toContain('Гибкость вкуса');
+  expect(plain).toContain('гибкий');
+  expect(plain).toContain('25%');
+  expect(plain).toContain('Последняя полная оценка сдвинула canonical на 7.7 п.п.');
+
+  // Порядок первого экрана: что я хвалю → где перекашиваю важность →
+  // насколько честен с собой → что не наказываю → насколько догматик.
+  const order = [
+    'T/M-квадрант',
+    'Жанровая матрица',
+    'Заявляю ↔ делаю',
+    'Слепые зоны',
+    'Гибкость вкуса',
+    '15 критериев'
+  ].map((marker) => html.indexOf(marker));
+  expect(order.every((position) => position >= 0)).toBe(true);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
 test('заглушка canonical подписана честно, а не как ваш вкус', () => {
   const html = renderTasteMap({
     ...summary,

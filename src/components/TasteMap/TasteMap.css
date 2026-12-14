@@ -461,6 +461,406 @@
   color: var(--ink-soft);
 }
 
+/* ── T/M-квадрант ────────────────────────────────────────────────────────── */
+
+.taste-quadrant-section {
+  margin-top: 0;
+}
+
+.taste-quadrant-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(190px, 1fr);
+  gap: 18px 26px;
+  align-items: start;
+}
+
+.taste-scatter {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.taste-scatter-axis {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.taste-scatter-grid {
+  stroke: var(--line);
+  stroke-width: 0.5;
+  stroke-dasharray: 2 4;
+  opacity: 0.65;
+}
+
+.taste-scatter-mean {
+  stroke: var(--ink-faint);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
+.taste-scatter-quadrant-label {
+  fill: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 6.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.taste-scatter-axis-label {
+  fill: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.taste-quadrant-side {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.taste-quadrant-lever {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.taste-quadrant-lever strong {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.taste-quadrant-share,
+.taste-quadrant-truncated {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--ink-muted);
+}
+
+.taste-quadrant-examples {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taste-quadrant-examples li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.taste-quadrant-gap {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--azure);
+}
+
+.taste-quadrant-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taste-quadrant-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.taste-quadrant-legend i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.taste-quadrant-note {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-faint);
+}
+
+/* ── Жанровая матрица ────────────────────────────────────────────────────── */
+
+.taste-matrix-section,
+.taste-blind-section,
+.taste-entropy-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.taste-matrix-scroll {
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.taste-matrix {
+  display: grid;
+  grid-template-columns: minmax(88px, 1.2fr) repeat(5, minmax(66px, 1fr));
+  gap: 8px 12px;
+  align-items: center;
+  min-width: 500px;
+}
+
+.taste-matrix-col {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.taste-matrix-genre {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink-soft);
+}
+
+.taste-matrix-count {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--ink-faint);
+}
+
+.taste-matrix-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.taste-matrix-bars {
+  position: relative;
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.taste-matrix-preset {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: block;
+  background: var(--ink-faint);
+  opacity: 0.3;
+}
+
+.taste-matrix-actual {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+}
+
+.taste-matrix-value {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--ink-soft);
+}
+
+.taste-matrix-delta {
+  font-family: var(--mono);
+  font-size: 9px;
+}
+
+.taste-matrix-delta.is-up {
+  color: var(--azure);
+}
+
+.taste-matrix-delta.is-down {
+  color: var(--ink-muted);
+}
+
+.taste-matrix-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 12px;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+
+.taste-matrix-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.taste-matrix-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ink-faint);
+}
+
+.taste-matrix-swatch--preset {
+  opacity: 0.35;
+}
+
+.taste-matrix-swatch--actual {
+  background: linear-gradient(90deg, #5fc9d4, #d68aa6);
+}
+
+.taste-matrix-note,
+.taste-blind-note,
+.taste-flex-note {
+  margin: 10px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-faint);
+}
+
+/* ── Слепые зоны ─────────────────────────────────────────────────────────── */
+
+.taste-blind-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.taste-blind-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+
+.taste-blind-what {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.taste-blind-where {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+/* ── Гибкость вкуса ──────────────────────────────────────────────────────── */
+
+.taste-flex {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 420px;
+}
+
+.taste-flex-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.taste-flex-label {
+  font-family: var(--serif);
+  font-size: 20px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.taste-flex-value {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.taste-flex-track {
+  position: relative;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+.taste-flex-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--azure);
+  transition: width 0.3s ease;
+}
+
+.taste-flex-scale {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.taste-flex-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px 18px;
+  margin: 16px 0 0;
+}
+
+.taste-flex-stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.taste-flex-stats dt {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.taste-flex-stats dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ink-soft);
+}
+
+/* 15 критериев идут после новых секций — отделяем их, только если сверху что-то есть. */
+.taste-entropy-section + .taste-criteria-section,
+.taste-blind-section + .taste-criteria-section {
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 760px) {
+  .taste-quadrant-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ── Скелетон ────────────────────────────────────────────────────────────── */
 
 .taste-skeleton {
