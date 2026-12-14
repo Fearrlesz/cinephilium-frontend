@@ -3,7 +3,7 @@
    ============================================================ */
 
 .studio-hero {
-  padding: 76px 24px 44px;
+  padding: 28px 24px 44px;
   border-bottom: 1px solid var(--line-faint);
 }
 
@@ -98,7 +98,7 @@
 
 @media (max-width: 768px) {
   .studio-hero {
-    padding: 76px 16px 34px;
+    padding: 20px 16px 34px;
   }
 
   .studio-hero-in {

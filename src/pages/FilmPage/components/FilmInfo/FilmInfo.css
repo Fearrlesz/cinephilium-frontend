@@ -4,23 +4,42 @@
 
 .hero-info {
   min-width: 0;
-}
-
-.tagline {
-  margin: 0 0 14px;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 1.5;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--ink-muted);
+  /* Название должно начинаться ровно на уровне верха постера: колонка
+     постера опущена на такую же величину. */
+  padding-top: 72px;
 }
 
 .hero-title {
   margin: 0;
 }
 
+/* Имя режиссёра занимает место прежней строки с годом: без служебной
+   подписи, чуть крупнее и приглушённее, чтобы читалось как подпись к
+   фильму. Линии под именами и над ними убраны. */
+.hero-director {
+  margin: 18px 0 0;
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink-muted);
+}
+
+.hero-director__link {
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.hero-director__link:hover,
+.hero-director__link:focus-visible {
+  color: var(--azure-bright);
+}
+
 .hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
   margin: 16px 0 0;
   font-family: var(--mono);
   font-size: 11px;
@@ -30,12 +49,81 @@
   color: var(--ink-faint);
 }
 
+/* Год и длительность стоят после синопсиса — ближе к нему, чем к шапке. */
+.hero-synopsis + .hero-meta,
+.hero-director + .hero-meta {
+  margin-top: 12px;
+}
+
+.hero-meta__sep {
+  color: var(--line-strong);
+}
+
+.hero-meta__link {
+  color: var(--ink-muted);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.hero-meta__link:hover,
+.hero-meta__link:focus-visible {
+  color: var(--azure-bright);
+}
+
+/* Описание идёт сразу за режиссёрами, без разделительной линии. */
 .hero-synopsis {
   max-width: 62ch;
-  margin: 18px 0 0;
+  margin: 16px 0 0;
+}
+
+/* Итоговая плашка «среднее / ваша / дельта» стоит прямо под описанием.
+   Три равные колонки с тонкими разделителями: значения читаются на одной
+   линии, и плашка тянется по ширине текстовой колонки, а не висит
+   отдельным островком под постером. */
+.hero-info > .rating-context {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0;
+  width: 100%;
+  margin-top: 20px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.hero-info > .rating-context .rc-item {
+  min-width: 0;
+  padding: 12px 20px;
+  border-left: 1px solid var(--line-faint);
+}
+
+.hero-info > .rating-context .rc-item--community {
+  border-left: none;
+}
+
+.hero-info > .rating-context .rc-sep {
+  display: none;
+}
+
+.hero-info > .rating-context .rc-item--delta {
+  align-items: flex-start;
+  margin-left: 0;
+}
+
+@media (max-width: 1024px) {
+  .hero-info {
+    padding-top: 56px;
+  }
 }
 
 @media (max-width: 768px) {
+  .hero-info {
+    padding-top: 0;
+  }
+
+  .hero-director {
+    font-size: 14px;
+  }
+
   .hero-meta {
     font-size: 10px;
   }

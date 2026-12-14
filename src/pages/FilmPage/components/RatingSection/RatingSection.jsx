@@ -1,10 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { getAccessToken } from '../../../../api/client';
 import { openLoginPrompt } from '../../../../utils/authPrompt';
-import { communityValue, yourCombined } from '../../../../utils/scoring';
 import usePointerCoarse from '../../hooks/usePointerCoarse';
 import useVibeRating from '../../hooks/useVibeRating';
-import RatingContext from '../RatingContext/RatingContext';
 import RatingPanel from '../RatingPanel/RatingPanel';
 import CriteriaModal from '../CriteriaModal/CriteriaModal';
 import ShareCardModal from '../ShareCard/ShareCardModal';
@@ -43,11 +41,8 @@ export default function RatingSection({
   });
 
   // DECISION: F1-fix — «Ваша» существует только для full. Vibe-only не даёт
-  // combinedScore на бэке (0 = «не вычислено»), поэтому здесь прочерк и пустая delta.
-  const yourValue = yourCombined(userRating);
-
-  const communityCombined = communityValue(film?.averageCombined, film?.fullCount);
-  const isVibeOnly = Boolean(userRating && (userRating.completeness || '') === 'vibe');
+  // combinedScore на бэке (0 = «не вычислено»), поэтому в плашке прочерк и
+  // пустая delta. Сама плашка рендерится в FilmInfo под описанием.
   const vibeLocked = Boolean(
     vibe.lockedUntil && new Date(vibe.lockedUntil).getTime() > Date.now()
   );
@@ -92,19 +87,13 @@ export default function RatingSection({
 
   return (
     <section className="rating-section" aria-label="Оценка фильма">
-      <RatingContext
-        community={communityCombined}
-        yours={yourValue}
-        vibe={userRating?.vibe}
-        isVibeOnly={isVibeOnly}
-      />
-
       <RatingPanel
         film={film}
         userRating={userRating}
         authenticated={authenticated}
         coarse={coarse}
         vibe={vibe.localVibe}
+        savedVibe={vibe.serverVibe}
         onVibeInput={vibe.setLocalVibe}
         onVibeCommit={vibe.commitVibe}
         isSavingVibe={vibe.isSaving}

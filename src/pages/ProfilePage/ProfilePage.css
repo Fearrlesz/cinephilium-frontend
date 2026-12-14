@@ -7,7 +7,7 @@
 .profile-page {
   max-width: 980px;
   margin: 0 auto;
-  padding: 88px 24px 64px;
+  padding: 28px 24px 64px;
 }
 
 .profile-back {
@@ -884,7 +884,7 @@
 
 @media (max-width: 768px) {
   .profile-page {
-    padding: 82px 20px 56px;
+    padding: 24px 20px 56px;
   }
 
   .profile-card {
@@ -960,7 +960,7 @@
 
 @media (max-width: 480px) {
   .profile-page {
-    padding: 76px 16px 48px;
+    padding: 20px 16px 48px;
   }
 
   .profile-card {

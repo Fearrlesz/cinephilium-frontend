@@ -142,6 +142,8 @@ function HomePage() {
         </form>
         <div className="home-hero-links">
           <Link to="/catalog">Весь каталог</Link>
+          <Link to="/top">Топ участников</Link>
+          <Link to="/critic">Архитектор</Link>
           <Link to="/about">Как считается оценка</Link>
         </div>
       </section>

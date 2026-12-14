@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { lockBodyScroll } from '../utils/scrollLock';
 
 const FOCUSABLE = [
   'a[href]',
@@ -30,8 +31,11 @@ export default function useModal(onClose, active = true) {
 
     const node = ref.current;
     const previousFocus = document.activeElement;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    // Счётчик вместо запоминания overflow: при вложенных модалках
+    // (оценка → уведомление → карточка) закрытие происходит не в порядке
+    // открытия. Раньше последняя закрытая модалка возвращала `hidden`,
+    // и страница навсегда теряла прокрутку. См. utils/scrollLock.js.
+    const releaseScroll = lockBodyScroll();
 
     // autoFocus внутри модалки должен победить, поэтому не перебиваем фокус,
     // если он уже оказался внутри диалога.
@@ -79,7 +83,7 @@ export default function useModal(onClose, active = true) {
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = previousOverflow;
+      releaseScroll();
       if (previousFocus && typeof previousFocus.focus === 'function') {
         previousFocus.focus();
       }

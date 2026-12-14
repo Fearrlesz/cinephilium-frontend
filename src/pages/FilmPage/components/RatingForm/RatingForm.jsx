@@ -151,7 +151,6 @@ function RatingForm({
 
   const totalWeightLabel = weightsValid ? 'ровно 100' : 'нужно ровно 100';
   const combinedText = showResult ? formatScore(preview.combined) : '—';
-  const technicalText = formatScore(preview.tech);
 
   return (
     <div className="rating-form">
@@ -378,11 +377,9 @@ function RatingForm({
               {grade.letter} · {grade.label}
             </span>
           )}
-          <span className={`rf-foot__meta${showResult ? '' : ' is-empty'}`}>
-            {showResult
-              ? `технический ${technicalText} · вайб ${vibe}`
-              : 'оценок пока нет'}
-          </span>
+          {!showResult && (
+            <span className="rf-foot__meta is-empty">оценок пока нет</span>
+          )}
         </div>
 
         <div className="rf-foot__actions">

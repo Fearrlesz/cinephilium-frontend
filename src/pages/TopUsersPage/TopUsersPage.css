@@ -1,7 +1,7 @@
 .top-page {
   max-width: 1060px;
   margin: 0 auto;
-  padding: 124px 24px 80px;
+  padding: 32px 24px 80px;
 }
 
 .top-head {
@@ -165,7 +165,7 @@
 
 @media (max-width: 860px) {
   .top-page {
-    padding-top: 104px;
+    padding-top: 28px;
   }
 
   .top-table-head,
@@ -183,7 +183,7 @@
 
 @media (max-width: 620px) {
   .top-page {
-    padding: 96px 20px 64px;
+    padding: 24px 20px 64px;
   }
 
   .top-table-head {
@@ -211,6 +211,6 @@
 
 @media (max-width: 480px) {
   .top-page {
-    padding: 88px 16px 56px;
+    padding: 24px 16px 56px;
   }
 }

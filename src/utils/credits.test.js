@@ -1,9 +1,10 @@
 import {
   normalizeCredit,
   normalizeCredits,
+  normalizeStudio,
+  normalizeStudios,
   splitCredits,
-  groupCrewByDepartment,
-  normalizeStudio
+  groupCrewByDepartment
 } from './credits';
 
 // Обратная совместимость: старые фильмы приходят со строками, новые — с
@@ -83,5 +84,19 @@ describe('normalizeStudio', () => {
       logoPath: '',
       country: ''
     });
+  });
+
+  test('normalizeStudios убирает повторы по id или имени', () => {
+    const studios = normalizeStudios([
+      { tmdbId: 174, name: 'Warner Bros.' },
+      { tmdbId: 174, name: 'Warner Bros.' },
+      'Warner Bros.',
+      { name: 'Legendary Pictures' }
+    ]);
+
+    expect(studios.map(studio => studio.name)).toEqual([
+      'Warner Bros.',
+      'Legendary Pictures'
+    ]);
   });
 });

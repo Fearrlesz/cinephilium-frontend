@@ -4,7 +4,7 @@
    ============================================================ */
 
 .home-page {
-  padding-top: 92px;
+  padding-top: 28px;
 }
 
 .home-hero {
@@ -339,7 +339,7 @@
 
 @media (max-width: 768px) {
   .home-page {
-    padding-top: 80px;
+    padding-top: 20px;
   }
 
   .home-hero {

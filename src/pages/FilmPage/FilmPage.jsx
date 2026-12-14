@@ -9,13 +9,15 @@ import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
-import { getGrade, formatVibe } from '../../utils/scoring';
+import { getGrade, formatVibe, communityValue, yourCombined } from '../../utils/scoring';
 import { getPosterUrl } from '../../utils/posterUrl';
 import PosterImage from '../../components/PosterImage/PosterImage';
 import usePreloadImage from '../../hooks/usePreloadImage';
 import { normalizeCredit, normalizeCredits, normalizeStudios, splitCredits } from '../../utils/credits';
+import { catalogGenreHref } from '../../utils/catalogLinks';
 import FilmInfo from './components/FilmInfo/FilmInfo';
 import FilmActions from './components/FilmActions/FilmActions';
+import RatingContext from './components/RatingContext/RatingContext';
 import RatingSection from './components/RatingSection/RatingSection';
 import CommentsSection from './components/CommentsSection/CommentsSection';
 import ReviewsSection from './components/ReviewsSection/ReviewsSection';
@@ -308,15 +310,50 @@ function FilmPageContent({ id, bundle }) {
     || '';
   const hasBackdrop = Boolean(backdropPath);
   const backdropUrl = hasBackdrop ? getPosterUrl(backdropPath, 'w1280') : '';
-  const genres = film.genres || [];
+  // Жанры приходят из TMDB списком без гарантии уникальности; дубли в
+  // сайдбаре выглядят как ошибка данных.
+  const genres = Array.from(new Set(
+    (film.genres || [])
+      .map(genre => (genre == null ? '' : String(genre).trim()))
+      .filter(Boolean)
+  ));
   // Старые фильмы приходят со строками в director/actors, новые — с объектами
   // credits. normalizeCredit приводит оба варианта к { id, name }. В сайдбаре
   // держим пять актёров, как в легаси-поле actors, но берём их из credits,
   // чтобы у имён был id для перехода на /person/:id.
   const { cast: creditCast, crew: creditCrew } = splitCredits(film.credits);
-  const director = creditCrew.find(person => person.job === 'Director') || normalizeCredit(film.director);
+
+  // Один человек может прийти несколькими credit-записями (Producer и
+  // Executive Producer, повторы из TMDB). Склеиваем по id/имени.
+  const dedupePeople = list => {
+    const seen = new Set();
+    return list.filter(person => {
+      if (!person?.name) return false;
+      const key = person.id || person.name;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+
+  // Режиссёров может быть несколько (1+1: Толедано и Накаш). В сайдбаре
+  // показываем всех, иначе второй режиссёр исчезает: из съёмочной группы мы
+  // его уже убрали, чтобы не дублировать «Создателей».
+  const directors = dedupePeople(
+    creditCrew.some(person => person.job === 'Director')
+      ? creditCrew.filter(person => person.job === 'Director')
+      : [normalizeCredit(film.director)]
+  );
+  const director = directors[0] || null;
   const actorCredits = creditCast.length > 0 ? creditCast.slice(0, 5) : normalizeCredits(film.actors);
   const studios = normalizeStudios(film.studios);
+
+  // Итоговая плашка «сообщество / ваша / дельта» живёт в информационной
+  // колонке под описанием: там она читается как вывод по фильму, а не
+  // висит отдельной строкой под постером.
+  const communityCombined = communityValue(film?.averageCombined, film?.fullCount);
+  const yourValue = yourCombined(userRating);
+  const isVibeOnly = Boolean(userRating && (userRating.completeness || '') === 'vibe');
 
   // Метаданные: заголовок, описание, OG-картинка от бэкенда и schema.org.
   // AggregateRating внутри buildMovieJsonLd появляется только при fullCount > 0.
@@ -345,7 +382,11 @@ function FilmPageContent({ id, bundle }) {
           className={`film-hero-bd ${hasBackdrop ? 'has-image' : ''}`}
           style={hasBackdrop ? { backgroundImage: `url("${backdropUrl}")` } : undefined}
           aria-hidden="true"
-        />
+        >
+          {/* Размытие только по краям: центральная часть кадра остаётся
+              читаемой, как в шапке Letterboxd. */}
+          {hasBackdrop && <div className="film-hero-bd__blur" />}
+        </div>
 
         <div className="film-hero-in">
           <div className="film-poster-col">
@@ -361,7 +402,20 @@ function FilmPageContent({ id, bundle }) {
             </div>
           </div>
 
-          <FilmInfo film={film}>
+          <FilmInfo film={film} directors={directors}>
+            <RatingContext
+              community={communityCombined}
+              yours={yourValue}
+              vibe={userRating?.vibe}
+              isVibeOnly={isVibeOnly}
+            />
+          </FilmInfo>
+
+          {/* Оценки и действия вынесены в отдельную строку сетки: она
+              начинается у левого края постера и тянется до правого края
+              информационной колонки. Так плашки оценок получают ширину
+              страницы, а не узкой колонки справа от постера. */}
+          <div className="film-hero-rating">
             <RatingSection
               film={film}
               userRating={userRating}
@@ -379,7 +433,7 @@ function FilmPageContent({ id, bundle }) {
               currentUser={currentUser}
               onRequireAuth={requireAuth}
             />
-          </FilmInfo>
+          </div>
         </div>
       </section>
 
@@ -394,6 +448,10 @@ function FilmPageContent({ id, bundle }) {
           />
 
           <Credits film={film} />
+
+          {/* Похожее — сразу после титров: блок работает как «что дальше»,
+              пока читатель ещё в контексте фильма. */}
+          <SimilarFilms filmId={film._id} limit={12} />
 
           {film.trailer && (
             <section className="film-trailer">
@@ -421,10 +479,6 @@ function FilmPageContent({ id, bundle }) {
             showNotification={showNotification}
           />
 
-          {/* Похожее — после рецензий и до обсуждения: к этому моменту читатель
-              уже решил, интересен ли фильм, и блок работает как «что дальше». */}
-          <SimilarFilms filmId={film._id} limit={12} />
-
           <CommentsSection
             comments={comments}
             commentsPagination={commentsPagination}
@@ -445,48 +499,33 @@ function FilmPageContent({ id, bundle }) {
               <h3 className="sec-title">Жанры</h3>
               <div className="side-chips">
                 {genres.map(genre => (
-                  <span className="chip" key={genre}>{genre}</span>
+                  <Link className="chip chip--link" key={genre} to={catalogGenreHref(genre)}>
+                    {genre}
+                  </Link>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="side-block">
-            <h3 className="sec-title">О фильме</h3>
-            <dl className="side-facts">
-              {film.year && (
-                <div>
-                  <dt>Год</dt>
-                  <dd>{film.year}</dd>
-                </div>
-              )}
-              {director && director.name && (
-                <div>
-                  <dt>Режиссёр</dt>
-                  <dd>
-                    {director.id
-                      ? <Link className="side-link" to={`/person/${director.id}`}>{director.name}</Link>
-                      : director.name}
-                  </dd>
-                </div>
-              )}
-              {actorCredits.length > 0 && (
-                <div>
-                  <dt>В ролях</dt>
-                  <dd>
-                    {actorCredits.map((actor, index) => (
-                      <React.Fragment key={`${actor.id || actor.name}-${index}`}>
-                        {index > 0 && ', '}
-                        {actor.id
-                          ? <Link className="side-link" to={`/person/${actor.id}`}>{actor.name}</Link>
-                          : actor.name}
-                      </React.Fragment>
-                    ))}
-                  </dd>
-                </div>
-              )}
-            </dl>
-          </div>
+          {/* У старых фильмов нет credits — только строка actors. Показываем
+              её в сайдбаре; когда credits есть, каст живёт в блоке «В ролях»
+              и здесь не дублируется. */}
+          {creditCast.length === 0 && actorCredits.length > 0 && (
+            <div className="side-block">
+              <h3 className="sec-title">В ролях</h3>
+              <div className="side-chips">
+                {actorCredits.map((actor, index) => (
+                  actor.id ? (
+                    <Link className="chip chip--link" to={`/person/${actor.id}`} key={`${actor.id}-${index}`}>
+                      {actor.name}
+                    </Link>
+                  ) : (
+                    <span className="chip" key={`${actor.name}-${index}`}>{actor.name}</span>
+                  )
+                ))}
+              </div>
+            </div>
+          )}
 
           {studios.length > 0 && (
             <div className="side-block">

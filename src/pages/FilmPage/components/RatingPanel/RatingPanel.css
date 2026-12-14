@@ -1,9 +1,11 @@
 /* ============================================================
-   RATING — соцдоказательство, три колонки, вайб-трек
+   RATING — соцдоказательство, две колонки, вайб-трек
    ============================================================ */
 
+/* Отступ сверху теперь задаёт hero-сетка: блок оценок стоит отдельной
+   строкой под постером и текстовой колонкой. */
 .rating-section {
-  margin-top: 26px;
+  margin-top: 0;
 }
 
 /* ── Соцдоказательство ────────────────────────────────────── */
@@ -85,39 +87,102 @@
   color: var(--ink-faint);
 }
 
-/* ── Панель трёх оценок ───────────────────────────────────── */
+/* ── Панель двух оценок ───────────────────────────────────── */
 .rating-panel {
   display: grid;
-  grid-template-columns: 1fr 1.4fr 1fr;
-  max-width: 800px;
-  margin-top: 26px;
-  padding-top: 20px;
-  border-top: 1px solid var(--line-faint);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  max-width: none;
+  margin-top: 0;
 }
 
+/* Каждая оценка — отдельная карточка: места после удаления третьей
+   колонки достаточно, чтобы не жаться к разделительным линиям. */
 .rp-col {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
-  padding: 0 22px;
+  padding: 20px 22px 22px;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(58, 36, 48, 0.34), transparent 70%),
+    var(--surface);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--r-md);
 }
 
-.rp-col:first-child {
-  padding-left: 0;
+.rp-col[data-col="vibe"] {
+  background:
+    radial-gradient(120% 110% at 0% 0%, rgba(95, 201, 212, 0.09), transparent 72%),
+    var(--surface);
 }
 
-.rp-col:last-child {
-  padding-right: 0;
+/* Ритм карточки одинаковый у обеих оценок: сверху подпись, под ней
+   крупный балл, снизу — управление и статус. Ничего не «плавает» по
+   центру пустой карточки. */
+.rp-score {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
 }
 
-.rp-col + .rp-col {
-  border-left: 1px solid var(--line-faint);
+.rp-score .rp-val {
+  min-height: 0;
+}
+
+.rp-score .rp-word,
+.rp-score .rp-vibe-note,
+.rp-score .rp-grade {
+  margin-top: 0;
+}
+
+/* Трек стоит сразу под баллом, а действия и статус прижимаются к низу
+   карточки. Так верх обеих плашек читается на одной линии, а низ —
+   на одной. */
+.rp-controls {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+}
+
+.rp-col-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.rp-controls .rp-col-foot {
+  margin-top: 0;
+  padding-top: 10px;
+}
+
+.rp-col-foot > .rp-meta {
+  margin-left: auto;
+  margin-top: 0;
+  padding-top: 0;
+}
+
+.rp-col-foot .rp-save,
+.rp-col-foot .rp-cta,
+.rp-col-foot .rp-actions,
+.rp-col-foot .rp-link,
+.rp-col-foot .rp-foot {
+  margin-top: 0;
+}
+
+.rp-col-foot .rp-foot {
+  justify-content: flex-start;
 }
 
 .rp-col-head {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
+  justify-content: flex-start;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
 }
 
 .rp-label {
@@ -137,25 +202,31 @@
   white-space: nowrap;
 }
 
+.rp-community::before {
+  content: '·';
+  margin-right: 8px;
+  color: var(--line-strong);
+}
+
 .rp-val {
   display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  min-height: 0;
 }
 
 .rp-num {
   font-family: var(--mono);
-  font-size: 38px;
+  font-size: 46px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.045em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 
 .rp-col[data-col="vibe"] .rp-num {
-  font-size: 40px;
+  font-size: 48px;
 }
 
 .rp-num.is-empty {
@@ -163,9 +234,8 @@
 }
 
 .rp-max {
-  margin-bottom: 3px;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-faint);
 }
 
@@ -278,19 +348,65 @@
   font-weight: 500;
 }
 
-.vibe-segment:hover:not(:disabled) {
+.vibe-segment:hover:not(:disabled):not(.is-active) {
   border-color: var(--line-strong);
   color: var(--ink);
 }
 
 .vibe-segment.is-active {
-  border-color: var(--cyan);
-  background: var(--cyan-soft);
-  color: var(--ink);
+  border-color: var(--azure-line);
+  background: var(--azure-soft);
+  color: var(--azure-bright);
+}
+
+.vibe-segment.is-selected {
+  border-color: var(--azure);
+  background: rgba(91, 155, 213, 0.22);
+  color: #fff;
 }
 
 .vibe-segment:disabled {
   opacity: 0.45;
+}
+
+/* Ручное сохранение вайба: трек только выбирает значение, сервер получает
+   его по нажатию. Пока черновик отличается от сохранённого — кнопка
+   подсвечена. */
+.rp-save {
+  align-self: flex-start;
+  min-width: 180px;
+  margin-top: 10px;
+  padding: 8px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.rp-save.is-dirty {
+  border-color: var(--azure);
+  background: var(--azure-soft);
+  color: var(--azure-bright);
+}
+
+.rp-save:hover:not(:disabled) {
+  border-color: var(--azure);
+  background: rgba(91, 155, 213, 0.18);
+  color: #fff;
+}
+
+.rp-save:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 /* ── Грейд ────────────────────────────────────────────────── */
@@ -333,9 +449,9 @@
 
 .rp-spectrum__row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 78px 30px;
+  grid-template-columns: minmax(0, 1fr) minmax(90px, 1.6fr) 34px;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
 }
 
 .rp-spectrum__name {
@@ -372,6 +488,7 @@
 
 /* ── CTA / формула / мета ─────────────────────────────────── */
 .rp-cta {
+  align-self: flex-start;
   margin-top: 16px;
   padding: 8px 13px;
   border: 1px solid var(--azure-line);
@@ -419,33 +536,10 @@
   margin-top: 16px;
 }
 
-.rp-formula {
-  min-height: 38px;
-  margin-top: 14px;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  line-height: 1.55;
-  color: var(--ink-muted);
-}
-
-.rp-formula span {
-  display: block;
-}
-
-.rp-formula b {
-  display: block;
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.rp-formula em {
-  font-style: normal;
-  color: var(--ink-faint);
-}
-
 .rp-meta {
   display: block;
-  margin-top: 8px;
+  margin-top: auto;
+  padding-top: 14px;
   font-family: var(--mono);
   font-size: 9.5px;
   line-height: 1.5;
@@ -454,8 +548,8 @@
   color: var(--ink-faint);
 }
 
-/* Вайб рядом с техническим/комбинированным: не подменяем балл, а явно
-   подписываем, что числовой показатель не вычислен. */
+/* Вайб рядом с техническим: не подменяем балл, а явно подписываем,
+   что числовой показатель не вычислен. */
 .rp-vibe-note {
   display: block;
   margin-top: 6px;
@@ -496,6 +590,7 @@
 }
 
 .rp-link {
+  align-self: flex-start;
   margin-top: 10px;
   padding: 0;
   border: none;
@@ -529,30 +624,29 @@
 
   .rating-panel {
     grid-template-columns: minmax(0, 1fr);
-    max-width: none;
+    gap: 12px;
   }
 
   .rp-col {
-    padding: 20px 0;
-  }
-
-  .rp-col:first-child {
-    padding-top: 0;
-  }
-
-  .rp-col + .rp-col {
-    border-left: none;
-    border-top: 1px solid var(--line-faint);
+    padding: 18px 16px 20px;
   }
 }
 
 @media (max-width: 768px) {
   .rp-num {
-    font-size: 32px;
+    font-size: 40px;
   }
 
   .rp-col[data-col="vibe"] .rp-num {
-    font-size: 34px;
+    font-size: 42px;
+  }
+}
+
+/* На телефоне кнопка сохранения больше не держит фиксированную ширину:
+   строка «кнопка + статус» и так переносится. */
+@media (max-width: 620px) {
+  .rp-save {
+    min-width: 0;
   }
 }
 
@@ -570,14 +664,14 @@
 
 @media (max-width: 480px) {
   .rp-num {
-    font-size: 30px;
+    font-size: 34px;
   }
 
   .rp-col[data-col="vibe"] .rp-num {
-    font-size: 30px;
+    font-size: 36px;
   }
 
   .rp-spectrum__row {
-    grid-template-columns: minmax(0, 1fr) 70px 26px;
+    grid-template-columns: minmax(0, 1fr) minmax(60px, 1.4fr) 30px;
   }
 }

@@ -174,5 +174,18 @@ export function normalizeStudio(value) {
 
 export function normalizeStudios(list) {
   if (!Array.isArray(list)) return [];
-  return list.map(normalizeStudio).filter(Boolean);
+  const seenIds = new Set();
+  const seenNames = new Set();
+
+  return list.map(normalizeStudio).filter(studio => {
+    if (!studio) return false;
+
+    const nameKey = studio.name.toLowerCase();
+    if (seenNames.has(nameKey)) return false;
+    if (studio.id && seenIds.has(studio.id)) return false;
+
+    seenNames.add(nameKey);
+    if (studio.id) seenIds.add(studio.id);
+    return true;
+  });
 }

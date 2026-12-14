@@ -1,7 +1,7 @@
 .contact-page {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 124px 24px 80px;
+  padding: 32px 24px 80px;
 }
 
 .contact-head {
@@ -272,7 +272,7 @@
 
 @media (max-width: 860px) {
   .contact-page {
-    padding-top: 104px;
+    padding-top: 28px;
   }
 
   .contact-grid {
@@ -283,13 +283,13 @@
 
 @media (max-width: 620px) {
   .contact-page {
-    padding: 96px 20px 64px;
+    padding: 24px 20px 64px;
   }
 }
 
 @media (max-width: 480px) {
   .contact-page {
-    padding: 88px 16px 56px;
+    padding: 24px 16px 56px;
   }
 
   .contact-submit {

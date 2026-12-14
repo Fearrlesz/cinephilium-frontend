@@ -1,11 +1,14 @@
 import React from 'react';
 import { Outlet } from 'react-router-dom';
-import Header from '../Header/Header';
+import SiteBar from '../SiteBar/SiteBar';
 import LoginPrompt from '../LoginPrompt/LoginPrompt';
 import ScrollToTop from '../ScrollToTop/ScrollToTop';
 
-// DECISION: одна общая шапка для всех публичных страниц. Страницы больше не
-// рендерят Header сами и не тащат user через props; у auth/admin свои оболочки.
+// DECISION: общий каркас публичных страниц без фиксированной шапки и без
+// подвала-карты сайта. Навигацию дают тонкая строка пути сверху (плюс «Назад»)
+// и полноэкранное меню-индекс, которое открывается из этой строки. Страницы
+// больше не рендерят Header сами и не тащат user через props; у auth/admin
+// свои оболочки.
 //
 // F-AUTH: LoginPrompt живёт здесь, а не в App, чтобы одноразовое окно входа не
 // всплывало поверх /login и админки, где оно только мешает.
@@ -16,7 +19,7 @@ function SiteLayout() {
   return (
     <>
       <ScrollToTop />
-      <Header />
+      <SiteBar />
       <Outlet />
       <LoginPrompt />
     </>

@@ -16,9 +16,12 @@ function CommunityHint({ value }) {
   // DECISION: F1/community-hint — в тихой справке показываем среднее
   // сообщества (как в прототипе), а не количество людей. Количество остаётся
   // в счётчиках фильма и не дублирует смысл колонки.
+  // F1-fix: подпись «сообщество» убрана — она повторялась у каждой колонки
+  // и без неё понятно, что это среднее сообщества; смысл остаётся в aria-label.
+  const text = Number.isFinite(Number(value)) && Number(value) > 0 ? formatScore(value) : '—';
   return (
-    <span className="rp-community">
-      сообщество · {Number.isFinite(Number(value)) && Number(value) > 0 ? formatScore(value) : '—'}
+    <span className="rp-community" aria-label={`Среднее сообщества: ${text}`}>
+      {text}
     </span>
   );
 }
@@ -34,10 +37,10 @@ function GradeBadge({ grade }) {
 }
 
 /**
- * F1: панель трёх баллов.
- *  - full: всё из userRating (combinedScore не пересчитываем);
- *  - vibe-only: техника и combined — прочерки (на бэке оба 0 = «не вычислено»);
- *  - нет оценки: все прочерки.
+ * F1: панель двух баллов — вайб и технический.
+ *  - full: всё из userRating (combinedScore остаётся в верхней пилюле «Ваша»);
+ *  - vibe-only: техника — прочерк и явная пометка, что она не вычислена;
+ *  - нет оценки: оба прочерка.
  *
  * DECISION: F1-fix — combined и technical существуют только для full.
  * Никакого `vibe × 10` и «на основе вайба»: фронт не доизобретает баллы.
@@ -45,6 +48,9 @@ function GradeBadge({ grade }) {
  * DECISION: F1/6A — в full трек вайба read-only: бэкенд не принимает
  * vibe-only для full (ALREADY_FULL_RATING), изменение — в модалке вместе
  * с критериями. Это отличается от прототипа, но честно по контракту API.
+ * DECISION: отдельная колонка «Комбинированный» убрана: её значение уже
+ * есть в пилюле «Ваша», а освободившееся место отдано двум оставшимся
+ * карточкам.
  */
 export default function RatingPanel({
   film,
@@ -52,6 +58,7 @@ export default function RatingPanel({
   authenticated,
   coarse,
   vibe,
+  savedVibe,
   onVibeInput,
   onVibeCommit,
   isSavingVibe,
@@ -68,27 +75,24 @@ export default function RatingPanel({
   const hasTechnical = isFull && Number(userRating?.technicalScore) > 0;
 
   const technical = hasTechnical ? Number(userRating.technicalScore) : null;
-  // DECISION: F1-fix — combined только для full и только из БД.
-  const combined = isFull && Number(userRating?.combinedScore) > 0
-    ? Number(userRating.combinedScore)
-    : null;
-
   const technicalGrade = getGrade(technical);
-  const combinedGrade = getGrade(combined);
   const averages = isFull ? blockAverages(userRating?.scores) : null;
 
   const communityVibe = communityValue(film?.averageVibe, film?.votesCount);
   const communityTechnical = communityValue(film?.averageTechnical, film?.fullCount);
-  const communityCombined = communityValue(film?.averageCombined, film?.fullCount);
 
   const vibeReadOnly = isFull;
   const vibeBusy = Boolean(isSavingVibe || isCancellingVibe);
   const vibeDisabled = !authenticated || Boolean(vibeLocked) || vibeBusy;
   const vibeLabel = hasVibe ? formatVibe(vibe) : '';
   const isVibeOnly = hasVibe && !isFull;
+  // Сравниваем черновик с сохранённым на сервере: пока они различаются,
+  // пользователь видит кнопку сохранения и статус «не сохранено».
+  const serverVibeValue = Number(savedVibe) || 0;
+  const vibeDirty = hasVibe && Number(vibe) !== serverVibeValue;
 
   return (
-    <div className="rating-panel" role="group" aria-label="Три балла фильма">
+    <div className="rating-panel" role="group" aria-label="Вайб и технический балл">
       {/* ── ВАЙБ ─────────────────────────────────────────────── */}
       <div className="rp-col" data-col="vibe">
         <div className="rp-col-head">
@@ -96,14 +100,15 @@ export default function RatingPanel({
           <CommunityHint value={communityVibe} />
         </div>
 
-        <div className="rp-val">
-          <span className={`rp-num ${hasVibe ? '' : 'is-empty'}`}>
-            {hasVibe ? formatScore(vibe) : '—'}
-          </span>
-          <span className="rp-max">/ 10</span>
+        <div className="rp-score">
+          <div className="rp-val">
+            <span className={`rp-num ${hasVibe ? '' : 'is-empty'}`}>
+              {hasVibe ? formatScore(vibe) : '—'}
+            </span>
+            <span className="rp-max">/ 10</span>
+          </div>
+          <span className="rp-word">{getVibeWord(vibe)}</span>
         </div>
-
-        <div className="rp-word">{getVibeWord(vibe)}</div>
 
         <VibeTrack
           value={vibe}
@@ -111,32 +116,58 @@ export default function RatingPanel({
           disabled={vibeDisabled}
           readOnly={vibeReadOnly}
           onInput={onVibeInput}
-          onCommit={onVibeCommit}
         />
 
-        <div className="rp-foot">
-          <span>{vibeReadOnly ? 'вайб меняется в критериях' : '5 секунд'}</span>
-          {isSavingVibe && <span className="rp-saving">сохраняем…</span>}
+        <div className="rp-controls">
+          <div className="rp-col-foot">
+            {!vibeReadOnly && authenticated && (
+              <button
+                type="button"
+                className={`rp-save ${vibeDirty ? 'is-dirty' : ''}`}
+                onClick={() => onVibeCommit(vibe)}
+                disabled={!vibeDirty || vibeBusy}
+              >
+                {isSavingVibe ? 'Сохраняем…' : 'Сохранить вайб'}
+              </button>
+            )}
+
+            {/* Неавторизованному показываем только кликабельную кнопку:
+                текст-дубль «войдите, чтобы оценить» из этой строки убран. */}
+            {authenticated && (
+              <div className="rp-foot">
+                <span>
+                  {vibeReadOnly
+                    ? 'вайб меняется в критериях'
+                    : vibeDirty
+                      ? 'не сохранено'
+                      : hasVibe
+                        ? 'сохранено'
+                        : 'выберите и сохраните'}
+                </span>
+                {isSavingVibe && <span className="rp-saving">сохраняем…</span>}
+              </div>
+            )}
+
+            {hasVibe && !isFull && authenticated && (
+              <button
+                type="button"
+                className="rp-link rp-cancel"
+                onClick={onCancelVibe}
+                disabled={vibeBusy}
+              >
+                {isCancellingVibe ? 'Отменяем…' : 'Отменить вайб'}
+              </button>
+            )}
+
+            {!authenticated && (
+              <button type="button" className="rp-link" onClick={onRequireAuth}>
+                Войдите, чтобы оценить
+              </button>
+            )}
+          </div>
+
+          {vibeError && <p className="rp-error" role="alert">{vibeError}</p>}
         </div>
-
-        {hasVibe && !isFull && authenticated && (
-          <button
-            type="button"
-            className="rp-link rp-cancel"
-            onClick={onCancelVibe}
-            disabled={vibeBusy}
-          >
-            {isCancellingVibe ? 'Отменяем…' : 'Отменить вайб'}
-          </button>
-        )}
-
-        {!authenticated && (
-          <button type="button" className="rp-link" onClick={onRequireAuth}>
-            Войдите, чтобы оценить
-          </button>
-        )}
-
-        {vibeError && <p className="rp-error" role="alert">{vibeError}</p>}
       </div>
 
       {/* ── ТЕХНИЧЕСКИЙ ──────────────────────────────────────── */}
@@ -146,18 +177,20 @@ export default function RatingPanel({
           <CommunityHint value={communityTechnical} />
         </div>
 
-        <div className="rp-val">
-          <span className={`rp-num ${hasTechnical || isVibeOnly ? '' : 'is-empty'}`}>
-            {hasTechnical ? formatScore(technical) : (isVibeOnly ? vibeLabel : '—')}
-          </span>
-          <span className="rp-max">{hasTechnical ? '/ 100' : (isVibeOnly ? '/ 10' : '/ 100')}</span>
+        <div className="rp-score">
+          <div className="rp-val">
+            <span className={`rp-num ${hasTechnical || isVibeOnly ? '' : 'is-empty'}`}>
+              {hasTechnical ? formatScore(technical) : (isVibeOnly ? vibeLabel : '—')}
+            </span>
+            <span className="rp-max">{hasTechnical ? '/ 100' : (isVibeOnly ? '/ 10' : '/ 100')}</span>
+          </div>
+
+          {!isFull && hasVibe && (
+            <span className="rp-vibe-note">технический не вычислен</span>
+          )}
+
+          <GradeBadge grade={technicalGrade} />
         </div>
-
-        {!isFull && hasVibe && (
-          <span className="rp-vibe-note">технический не вычислен</span>
-        )}
-
-        <GradeBadge grade={technicalGrade} />
 
         {isFull && averages && (
           <div className="rp-spectrum" aria-label="Средние по блокам">
@@ -185,66 +218,27 @@ export default function RatingPanel({
           </div>
         )}
 
-        {isFull ? (
-          <div className="rp-actions">
-            <button type="button" className="rp-cta rp-cta--link" onClick={onOpenCriteria}>
-              Изменить критерии →
-            </button>
-            <button type="button" className="rp-cta rp-cta--link" onClick={onShareCard}>
-              Карточка оценки →
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button" className={`rp-cta ${hasVibe ? 'rp-cta--accent' : ''}`}
-            onClick={authenticated ? onOpenCriteria : onRequireAuth}
-          >
-            {authenticated ? 'Оценить' : 'Войти и оценить'}
-          </button>
-        )}
-
-        <span className="rp-meta">15 критериев · 5 блоков</span>
-      </div>
-
-      {/* ── КОМБИНИРОВАННЫЙ ──────────────────────────────────── */}
-      <div className="rp-col" data-col="combined">
-        <div className="rp-col-head">
-          <span className="rp-label">Комбинированный</span>
-          <CommunityHint value={communityCombined} />
-        </div>
-
-        <div className="rp-val">
-          <span className={`rp-num ${combined || isVibeOnly ? '' : 'is-empty'}`}>
-            {combined ? formatScore(combined) : (isVibeOnly ? vibeLabel : '—')}
-          </span>
-          <span className="rp-max">{combined ? '/ 100' : (isVibeOnly ? '/ 10' : '/ 100')}</span>
-        </div>
-
-        {!isFull && hasVibe && (
-          <span className="rp-vibe-note">комбинированный не вычислен</span>
-        )}
-
-        <GradeBadge grade={combinedGrade} />
-
-        <div className="rp-formula">
-          {isFull && technical && combined ? (
-            <>
-              <span>0.7 × {formatScore(technical)}</span>
-              <span>+ 0.3 × {formatScore(Number(vibe) * 10)}</span>
-              <b>= {formatScore(combined)}</b>
-            </>
-          ) : (!isFull && hasVibe) ? (
-            // Vibe-only: combined не вычисляется. Никакой формулы/подписи
-            // «на основе вайба» — только прочерк и мета ниже.
-            null
+        <div className="rp-col-foot">
+          {isFull ? (
+            <div className="rp-actions">
+              <button type="button" className="rp-cta rp-cta--link" onClick={onOpenCriteria}>
+                Изменить критерии →
+              </button>
+              <button type="button" className="rp-cta rp-cta--link" onClick={onShareCard}>
+                Карточка оценки →
+              </button>
+            </div>
           ) : (
-            <em>нужны вайб и техника</em>
+            <button
+              type="button" className={`rp-cta ${hasVibe ? 'rp-cta--accent' : ''}`}
+              onClick={authenticated ? onOpenCriteria : onRequireAuth}
+            >
+              {authenticated ? 'Оценить' : 'Войти и оценить'}
+            </button>
           )}
-        </div>
 
-        <span className="rp-meta">
-          {isFull ? 'полная оценка' : hasVibe ? 'нужна полная оценка' : ''}
-        </span>
+          <span className="rp-meta">15 критериев · 5 блоков</span>
+        </div>
       </div>
     </div>
   );

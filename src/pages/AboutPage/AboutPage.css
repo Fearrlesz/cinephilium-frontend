@@ -1,7 +1,7 @@
 .about-page {
   max-width: 1040px;
   margin: 0 auto;
-  padding: 124px 24px 80px;
+  padding: 32px 24px 80px;
 }
 
 .about-head {
@@ -286,7 +286,7 @@
 
 @media (max-width: 860px) {
   .about-page {
-    padding-top: 104px;
+    padding-top: 28px;
   }
 
   .about-block {
@@ -301,7 +301,7 @@
 
 @media (max-width: 620px) {
   .about-page {
-    padding: 96px 20px 64px;
+    padding: 24px 20px 64px;
   }
 
   .about-intro {
@@ -321,7 +321,7 @@
 
 @media (max-width: 480px) {
   .about-page {
-    padding: 88px 16px 56px;
+    padding: 24px 16px 56px;
   }
 
   .about-preset-row {

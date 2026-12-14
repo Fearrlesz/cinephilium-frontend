@@ -3,7 +3,7 @@
    ============================================================ */
 
 .catalog-page {
-  padding-top: 92px;
+  padding-top: 28px;
 }
 
 .catalog-head {
@@ -546,7 +546,7 @@
 
 @media (max-width: 620px) {
   .catalog-page {
-    padding-top: 80px;
+    padding-top: 20px;
   }
 
   .catalog-grid {

@@ -24,9 +24,12 @@ export default function RatingContext({ community = null, yours = null, vibe = n
 
   return (
     <div className="rating-context" aria-label="Сравнение с сообществом">
-      <div className="rc-item">
-        <span className="rc-label">Сообщество</span>
-        <span className="rc-val rc-val--community">
+      <div className="rc-item rc-item--community">
+        <span className="rc-label">Среднее</span>
+        <span
+          className="rc-val rc-val--community"
+          aria-label={`Сообщество: ${hasCommunity ? formatScore(community) : 'нет оценок'}`}
+        >
           {hasCommunity ? formatScore(community) : '—'}
         </span>
       </div>

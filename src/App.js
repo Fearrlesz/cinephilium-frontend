@@ -1,6 +1,7 @@
 import React, { useState, useCallback, Suspense, lazy, useEffect } from 'react'; 
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { restoreSession } from './api/client';
+import { resetBodyScrollLock } from './utils/scrollLock';
 import NotificationContext from './context/NotificationContext';
 import NotificationModal from './components/NotificationModal/NotificationModal';
 import HomePage from './pages/HomePage/HomePage';
@@ -28,6 +29,18 @@ import SearchPalette from './components/SearchPalette/SearchPalette';
 // B-FILM. Смешанный режим намеренный: не менять загрузку ради загрузки.
 const PersonPage = lazy(() => import('./pages/PersonPage/PersonPage'));
 const StudioPage = lazy(() => import('./pages/StudioPage/StudioPage'));
+
+// Страховка от «залипшей» блокировки прокрутки: при смене маршрута модалки
+// прошлой страницы уже размонтированы, и body должен снова скроллиться.
+function ScrollLockGuard() {
+  const location = useLocation();
+
+  useEffect(() => {
+    resetBodyScrollLock();
+  }, [location.pathname]);
+
+  return null;
+}
 
 function App() {
   const [notification, setNotification] = useState({ isOpen: false, title: '', message: '', type: 'success' });
@@ -65,6 +78,7 @@ function App() {
   return (
     <NotificationContext.Provider value={{ showNotification }}>
       <Router>
+        <ScrollLockGuard />
         {/* ErrorBoundary внутри Router: фолбэк остаётся на любой странице,
             включая ошибки рендера внутри SiteLayout или AuthLayout. */}
         <ErrorBoundary>

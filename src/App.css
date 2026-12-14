@@ -52,7 +52,7 @@
 .container {
   max-width: var(--wrap);
   margin: 0 auto;
-  padding: 76px 24px 64px;
+  padding: 28px 24px 64px;
 }
 
 .loading {
