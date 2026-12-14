@@ -9,6 +9,7 @@ import './SiteBar.css';
 const STATIC_CRUMBS = {
   '/catalog': [{ label: 'Каталог', to: '/catalog' }],
   '/recommendations': [{ label: 'Рекомендации', to: '/recommendations' }],
+  '/lists': [{ label: 'Списки', to: '/lists' }],
   '/critic': [{ label: 'Архитектор', to: '/critic' }],
   '/top': [{ label: 'Топ', to: '/top' }],
   '/about': [{ label: 'О системе', to: '/about' }],
@@ -22,6 +23,16 @@ function buildTrail(pathname) {
 
   if (STATIC_CRUMBS[pathname]) {
     return { parent: '/', crumbs: STATIC_CRUMBS[pathname] };
+  }
+
+  if (pathname.startsWith('/list/')) {
+    return {
+      parent: '/lists',
+      crumbs: [
+        { label: 'Списки', to: '/lists' },
+        { label: 'Список' }
+      ]
+    };
   }
 
   if (pathname.startsWith('/film/')) {

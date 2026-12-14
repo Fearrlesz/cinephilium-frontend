@@ -1,0 +1,357 @@
+.list-page {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 28px 24px 72px;
+}
+
+.list-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.list-head-main {
+  flex: 1;
+  min-width: 240px;
+}
+
+.list-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.list-badge {
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  padding: 2px 8px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.list-badge--featured {
+  border-color: var(--azure-line);
+  color: var(--azure-bright);
+}
+
+.list-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: clamp(30px, 4.6vw, 46px);
+  font-weight: 400;
+  line-height: 1.05;
+}
+
+.list-desc {
+  margin: 12px 0 0;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.list-meta {
+  margin: 12px 0 0;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+}
+
+.list-meta-sep {
+  margin: 0 7px;
+}
+
+.list-author {
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.list-author:hover {
+  color: var(--azure-bright);
+}
+
+.list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list-btn,
+.list-mini-btn {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.list-btn:hover:not(:disabled),
+.list-mini-btn:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.list-btn:disabled,
+.list-mini-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.list-btn--primary {
+  border-color: var(--azure-line);
+  color: var(--azure-bright);
+}
+
+.list-btn--danger:hover:not(:disabled) {
+  border-color: #b86a6a;
+  color: #e08b8b;
+}
+
+.list-mini-btn--danger {
+  margin-left: auto;
+}
+
+.list-mini-btn--danger:hover:not(:disabled) {
+  border-color: #b86a6a;
+  color: #e08b8b;
+}
+
+.list-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 18px;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.list-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.list-field label,
+.list-check,
+.list-item-move-row label {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.list-field input,
+.list-field textarea,
+.list-item input {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.list-field input:focus,
+.list-field textarea:focus,
+.list-item input:focus {
+  outline: none;
+  border-color: var(--azure-line);
+}
+
+.list-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 13px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.list-check input {
+  width: auto;
+  accent-color: var(--azure);
+}
+
+.list-form-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.list-add {
+  margin-top: 22px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.list-section-title {
+  margin: 0 0 10px;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.list-status {
+  padding: 38px 0;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.list-status--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  color: #e08b8b;
+}
+
+.list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.list-item-position {
+  flex: 0 0 26px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.2;
+  text-align: right;
+  padding-top: 4px;
+}
+
+.list-item-poster {
+  flex: 0 0 92px;
+  width: 92px;
+  height: 138px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--void);
+}
+
+.list-item-poster .poster-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.list-item-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.list-item-title {
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+.list-item-title:hover {
+  color: var(--azure-bright);
+}
+
+.list-item-year {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10.5px;
+}
+
+.list-item-note {
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.55;
+  white-space: pre-line;
+}
+
+.list-item-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 8px;
+}
+
+.list-item-note-row,
+.list-item-move-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.list-item-note-row input {
+  flex: 1;
+  min-width: 160px;
+}
+
+.list-item-move-row input {
+  width: 72px;
+}
+
+@media (max-width: 640px) {
+  .list-page {
+    padding: 20px 16px 56px;
+  }
+
+  .list-item {
+    flex-wrap: wrap;
+  }
+
+  .list-item-poster {
+    flex-basis: 72px;
+    width: 72px;
+    height: 108px;
+  }
+}

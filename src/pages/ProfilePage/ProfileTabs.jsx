@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import PosterImage from '../../components/PosterImage/PosterImage';
+import ListCard from '../../components/ListCard/ListCard';
 import { getScoreColor } from '../../utils/constants';
 import { formatDate } from '../../utils/ratingUtils';
 import { formatVibe } from '../../utils/scoring';
@@ -20,6 +21,7 @@ export const PROFILE_TABS = [
   { key: 'diary', label: 'Дневник' },
   { key: 'watchlist', label: 'Watchlist' },
   { key: 'likes', label: 'Понравившиеся' },
+  { key: 'lists', label: 'Списки' },
   { key: 'achievements', label: 'Достижения' },
 ];
 
@@ -536,6 +538,45 @@ function AchievementsTab({
   );
 }
 
+// Списки пользователя: публичные видны всем, свои приватные — владельцу.
+// На бэкенде фильтр ownerId уже пересекается с видимостью, поэтому чужих
+// приватных списков здесь не появится.
+function ListsTab({ userId, isOwnProfile }) {
+  const listsQuery = useQuery({
+    queryKey: queryKeys.lists({ ownerId: String(userId), limit: 50 }),
+    queryFn: async () => {
+      const { data } = await api.get('/lists', {
+        params: { ownerId: String(userId), limit: 50 }
+      });
+      return Array.isArray(data?.lists) ? data.lists : [];
+    },
+    enabled: Boolean(userId),
+    staleTime: 60_000
+  });
+
+  if (listsQuery.isPending) return <TabSkeleton variant="rows" count={3} />;
+  if (listsQuery.isError) {
+    return <ProfileError>Не удалось загрузить списки.</ProfileError>;
+  }
+
+  const lists = listsQuery.data || [];
+  if (lists.length === 0) {
+    return (
+      <ProfileEmpty>
+        {isOwnProfile
+          ? 'Вы ещё не создали ни одного списка. Откройте раздел «Списки», чтобы собрать первый.'
+          : 'Публичных списков пока нет.'}
+      </ProfileEmpty>
+    );
+  }
+
+  return (
+    <div className="profile-lists-grid">
+      {lists.map(list => <ListCard key={list._id || list.id} list={list} />)}
+    </div>
+  );
+}
+
 export default function ProfileTabs({
   userId,
   isOwnProfile,
@@ -598,6 +639,9 @@ export default function ProfileTabs({
           counters={counters}
         />
       );
+      break;
+    case 'lists':
+      content = <ListsTab userId={userId} isOwnProfile={isOwnProfile} />;
       break;
     case 'achievements':
       content = (

@@ -4,6 +4,7 @@ import FollowButton from '../../components/FollowButton/FollowButton';
 import FollowListModal from '../../components/FollowListModal/FollowListModal';
 import { formatDate } from '../../utils/ratingUtils';
 import ProfileSettings from './ProfileSettings';
+import ProfileFavorites from './ProfileFavorites';
 
 function ProfileCard({ user, isOwnProfile, onPrivacyChange, onFollowChange }) {
   const [listKind, setListKind] = useState(null);
@@ -131,6 +132,10 @@ function ProfileCard({ user, isOwnProfile, onPrivacyChange, onFollowChange }) {
               Достижения <span className="profile-ach-count">{achievementsCount}</span>
             </Link>
           </div>
+        )}
+
+        {!hiddenForViewer && targetUserId && (
+          <ProfileFavorites userId={targetUserId} />
         )}
       </div>
 

@@ -77,5 +77,12 @@ export const queryKeys = {
 
   // Коллекции/подборки пользователя.
   myCollections: ['myCollections'],
-  filmCollections: id => ['filmCollections', String(id)]
+  filmCollections: id => ['filmCollections', String(id)],
+
+  // Списки фильмов: каталог, карточка списка, любимые слоты профиля.
+  lists: (params = {}) => ['lists', normalizeParams(params)],
+  listsFeatured: ['listsFeatured'],
+  list: id => ['list', String(id)],
+  filmLists: id => ['filmLists', String(id)],
+  userFavorites: id => ['favorites', String(id)]
 };

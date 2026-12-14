@@ -24,6 +24,7 @@ import ReviewsSection from './components/ReviewsSection/ReviewsSection';
 import UsersList from './components/UsersList/UsersList';
 import Credits from './components/Credits/Credits';
 import SimilarFilms from '../../components/SimilarFilms/SimilarFilms';
+import FilmLists from './components/FilmLists/FilmLists';
 import useFilmData, { fetchFilmPage } from './hooks/useFilmData';
 import RatingDetailsModal from '../../components/RatingDetailsModal/RatingDetailsModal';
 import useModal from '../../hooks/useModal';
@@ -494,6 +495,8 @@ function FilmPageContent({ id, bundle }) {
         </div>
 
         <aside className="film-side">
+          <FilmLists filmId={film._id || id} />
+
           {genres.length > 0 && (
             <div className="side-block">
               <h3 className="sec-title">Жанры</h3>
