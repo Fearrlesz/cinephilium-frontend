@@ -139,6 +139,13 @@
 /* Трек стоит сразу под баллом, а действия и статус прижимаются к низу
    карточки. Так верх обеих плашек читается на одной линии, а низ —
    на одной. */
+.rp-incentive {
+  margin: 8px 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--ink-faint);
+}
+
 .rp-controls {
   display: flex;
   flex-direction: column;

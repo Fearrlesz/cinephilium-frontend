@@ -18,6 +18,7 @@ import UserProfilePage from './pages/UserProfilePage/UserProfilePage';
 import CriticPage from './pages/CriticPage/CriticPage';
 import ContactPage from './pages/ContactPage/ContactPage';
 import CatalogPage from './pages/CatalogPage/CatalogPage';
+import RecommendationsPage from './pages/RecommendationsPage/RecommendationsPage';
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
@@ -86,6 +87,7 @@ function App() {
             <Route element={<SiteLayout />}>
               <Route path="/" element={<HomePage />} />
               <Route path="/catalog" element={<CatalogPage />} />
+              <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/top" element={<TopUsersPage />} />
               <Route path="/critic" element={<CriticPage />} />

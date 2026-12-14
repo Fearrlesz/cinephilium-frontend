@@ -8,6 +8,7 @@ import './SiteBar.css';
 // индексом, поэтому в строке нет десятка ссылок и она не выглядит баннером.
 const STATIC_CRUMBS = {
   '/catalog': [{ label: 'Каталог', to: '/catalog' }],
+  '/recommendations': [{ label: 'Рекомендации', to: '/recommendations' }],
   '/critic': [{ label: 'Архитектор', to: '/critic' }],
   '/top': [{ label: 'Топ', to: '/top' }],
   '/about': [{ label: 'О системе', to: '/about' }],

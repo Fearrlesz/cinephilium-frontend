@@ -36,7 +36,7 @@ function CatalogForYou() {
     <section className="foryou-block" aria-label="Рекомендации для вас">
       <div className="foryou-head">
         <h2 className="foryou-title">Для вас</h2>
-        <Link to="/" className="foryou-more">вся подборка</Link>
+        <Link to="/recommendations" className="foryou-more">вся подборка</Link>
       </div>
 
       <ul className="foryou-row">

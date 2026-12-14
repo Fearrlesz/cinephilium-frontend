@@ -9,6 +9,7 @@ import './SiteMenu.css';
 
 const LINKS = [
   { to: '/catalog', label: 'Каталог', note: 'Все фильмы, жанры и поиск' },
+  { to: '/recommendations', label: 'Рекомендации', note: 'Кадрик: прогноз вкуса и фильтры' },
   { to: '/top', label: 'Топ', note: 'Лучшие зрители и их вкусы' },
   { to: '/critic', label: 'Архитектор', note: 'Пользователь Дмитрий о том, как пришёл к кино' },
   { to: '/about', label: 'О системе', note: '15 критериев и формула оценки' },

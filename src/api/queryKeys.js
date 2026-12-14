@@ -47,6 +47,11 @@ export const queryKeys = {
   // Лента: ключ включает фильтр, иначе «Все» и «Подписки» перетирали бы кэш.
   events: filter => ['events', filter || 'all'],
   recommendations: ['recommendations'],
+  // Расширенная страница: канал входит в ключ, чтобы «Близко» и «Удивить»
+  // не перетирали друг друга. Префикс ['recommendations'] по-прежнему
+  // инвалидирует обе ветки.
+  recommendationsChannel: (channel = 'personal', limit = 30) =>
+    ['recommendations', String(channel), Number(limit)],
   // Гостевая подборка: отдельный ключ, чтобы вход/выход не смешивал кэши.
   recommendationsGuest: ['recommendationsGuest'],
   // «Похожее» на странице фильма.

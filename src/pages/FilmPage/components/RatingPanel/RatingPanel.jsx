@@ -118,6 +118,15 @@ export default function RatingPanel({
           onInput={onVibeInput}
         />
 
+        {authenticated && !vibeReadOnly && (
+          <p className="rp-incentive">
+            {hasVibe
+              ? 'Вайб учтён в подборках Кадрика.'
+              : 'Одной цифры достаточно — Кадрик учтёт её в рекомендациях.'}
+            {' '}15 критериев — по желанию.
+          </p>
+        )}
+
         <div className="rp-controls">
           <div className="rp-col-foot">
             {!vibeReadOnly && authenticated && (
