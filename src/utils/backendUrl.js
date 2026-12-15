@@ -9,6 +9,7 @@ const LEGACY_RENDER_BACKEND_RE = /^https?:\/\/cinephilium-backend\.onrender\.com
 export function normalizeApiUrl(value) {
   const raw = String(value || '').trim().replace(/\/+$/, '');
   if (!raw || LEGACY_RENDER_BACKEND_RE.test(raw)) return LAYERO_API_URL;
+  if (raw.toLowerCase() === LAYERO_BACKEND_ORIGIN.toLowerCase()) return LAYERO_API_URL;
   return raw;
 }
 
