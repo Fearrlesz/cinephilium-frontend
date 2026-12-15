@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import { useNotification } from '../../context/NotificationContext';
+import ListImportModal from '../../components/ListImportModal/ListImportModal';
 import './AdminPanel.css';
 
 const INVITE_STATUS_LABELS = {
@@ -26,6 +27,11 @@ function AdminPanel() {
   const [contactRequests, setContactRequests] = useState([]);
   const [freshInvite, setFreshInvite] = useState(null);
   const [tgDrafts, setTgDrafts] = useState({});
+  const [importQuery, setImportQuery] = useState('');
+  const [importUsers, setImportUsers] = useState([]);
+  const [importOwner, setImportOwner] = useState(null);
+  const [importTitle, setImportTitle] = useState('');
+  const [importOpen, setImportOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const { showNotification } = useNotification();
 
@@ -145,8 +151,19 @@ function AdminPanel() {
     }
   };
 
-  const issueResetLink = async (userId) => {
+  const searchImportUsers = async () => {
     try {
+      const response = await api.get('/admin/users', { params: { query: importQuery.trim() } });
+      setImportUsers(response.data || []);
+      if ((response.data || []).length === 0) {
+        showNotification({ title: 'Никого не нашли', message: 'Проверь никнейм владельца', type: 'info' });
+      }
+    } catch (err) {
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error || 'Не удалось выполнить поиск', type: 'error' });
+    }
+  };
+
+  const issueResetLink = async (userId) => {    try {
       const response = await api.post(`/admin/users/${userId}/reset-link`);
       setResetLink(response.data);
       showNotification({ title: 'Ссылка готова', message: 'Передай её пользователю', type: 'success' });
@@ -341,6 +358,80 @@ function AdminPanel() {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      <div className="admin-section glass-card">
+        <h2> Импорт списка из Letterboxd</h2>
+        <p className="admin-hint">
+          Импорт от имени владельца: найдите пользователя, задайте название нового
+          списка и загрузите CSV. Сначала показывается предпросмотр, список
+          меняется только после «Применить».
+        </p>
+
+        <div className="admin-form-row">
+          <input
+            type="text"
+            placeholder="Никнейм владельца списка"
+            value={importQuery}
+            onChange={(e) => setImportQuery(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') searchImportUsers(); }}
+          />
+          <button className="btn-approve" onClick={searchImportUsers}>Найти</button>
+        </div>
+
+        {importUsers.length > 0 && (
+          <div className="admin-list">
+            {importUsers.map(found => (
+              <div key={found.id} className="admin-item">
+                <div className="admin-item-header">
+                  <span className="admin-item-author"> {found.nickname}{found.isAdmin ? ' ' : ''}</span>
+                  {importOwner?.id === found.id && <span className="admin-item-film">выбран</span>}
+                </div>
+                <div className="admin-item-actions">
+                  <button className="btn-approve" onClick={() => setImportOwner(found)}>
+                    Выбрать владельцем
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {importOwner && (
+          <>
+            <p className="admin-hint">
+              Владелец: <strong>{importOwner.nickname}</strong>. Будет создан новый
+              список; для существующего списка импорт доступен на его странице.
+            </p>
+            <div className="admin-form-row">
+              <input
+                type="text"
+                placeholder="Название нового списка"
+                value={importTitle}
+                onChange={(e) => setImportTitle(e.target.value)}
+                maxLength={120}
+              />
+              <button
+                className="btn-approve"
+                onClick={() => setImportOpen(true)}
+                disabled={!importTitle.trim()}
+              >
+                Импорт из Letterboxd
+              </button>
+            </div>
+          </>
+        )}
+
+        {importOpen && importOwner && (
+          <ListImportModal
+            isOpen
+            admin
+            ownerUserId={importOwner.id}
+            newListTitle={importTitle.trim()}
+            listTitle={importTitle.trim()}
+            onClose={() => setImportOpen(false)}
+          />
         )}
       </div>
 

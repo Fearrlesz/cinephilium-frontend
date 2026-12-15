@@ -10,6 +10,7 @@ import { useNotification } from '../../context/NotificationContext';
 import Seo from '../../components/Seo/Seo';
 import PosterImage from '../../components/PosterImage/PosterImage';
 import FilmPicker from '../../components/FilmPicker/FilmPicker';
+import ListImportModal from '../../components/ListImportModal/ListImportModal';
 import './ListPage.css';
 
 async function fetchList(id) {
@@ -39,6 +40,7 @@ function ListPage() {
   const [busyKey, setBusyKey] = useState('');
   const [noteDrafts, setNoteDrafts] = useState({});
   const [positionDrafts, setPositionDrafts] = useState({});
+  const [importOpen, setImportOpen] = useState(false);
 
   const listQuery = useQuery({
     queryKey: queryKeys.list(id),
@@ -65,6 +67,11 @@ function ListPage() {
       type: 'error'
     });
   }, [showNotification]);
+
+  // Импорт уже показал свой отчёт; здесь только подтягиваем новый состав списка.
+  const handleImported = useCallback(async () => {
+    await refreshList();
+  }, [refreshList]);
 
   const startEdit = () => {
     setEditTitle(list.title || '');
@@ -287,6 +294,9 @@ function ListPage() {
           </button>
           {canEdit && (
             <>
+              <button type="button" className="list-btn" onClick={() => setImportOpen(true)}>
+                Импорт из Letterboxd
+              </button>
               <button type="button" className="list-btn" onClick={startEdit}>Редактировать</button>
               <button
                 type="button"
@@ -458,6 +468,16 @@ function ListPage() {
             );
           })}
         </ol>
+      )}
+
+      {importOpen && (
+        <ListImportModal
+          isOpen
+          listId={list._id || list.id || id}
+          listTitle={list.title}
+          onClose={() => setImportOpen(false)}
+          onApplied={handleImported}
+        />
       )}
     </div>
   );
