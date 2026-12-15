@@ -129,19 +129,27 @@ function SiteBar() {
             <Link to="/" className="site-bar-brand">Cinephilium</Link>
           )}
 
-          <button
-            type="button"
-            className="site-bar-menu"
-            onClick={() => setMenuOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={menuOpen}
-          >
-            <span className="site-bar-menu-label">Меню</span>
-            <span className="site-bar-menu-icon" aria-hidden="true">
-              <span />
-              <span />
-            </span>
-          </button>
+          <div className="site-bar-actions">
+            {pathname !== '/lists' && (
+              <Link to="/lists" className="site-bar-lists">
+                Списки
+              </Link>
+            )}
+
+            <button
+              type="button"
+              className="site-bar-menu"
+              onClick={() => setMenuOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+            >
+              <span className="site-bar-menu-label">Меню</span>
+              <span className="site-bar-menu-icon" aria-hidden="true">
+                <span />
+                <span />
+              </span>
+            </button>
+          </div>
         </div>
       </div>
 

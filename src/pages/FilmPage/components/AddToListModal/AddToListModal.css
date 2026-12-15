@@ -1,0 +1,301 @@
+/* ============================================================
+   «ДОБАВИТЬ В СПИСОК» — модалка со страницы фильма
+   Оверлей и .modal-close общие (App.css), здесь только диалог,
+   поиск, строки списков и форма создания.
+   ============================================================ */
+
+.add-to-list-overlay {
+  padding: 24px;
+}
+
+.add-to-list-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 22px 18px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+}
+
+.add-to-list-modal::-webkit-scrollbar {
+  width: 4px;
+}
+
+.add-to-list-modal::-webkit-scrollbar-thumb {
+  background: var(--line-strong);
+  border-radius: 4px;
+}
+
+.add-to-list-head {
+  padding-right: 32px;
+}
+
+.add-to-list-kicker {
+  margin: 0 0 6px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.add-to-list-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.add-to-list-sub {
+  margin: 5px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.add-to-list-error {
+  margin: 14px 0 0;
+  padding: 9px 11px;
+  border: 1px solid rgba(224, 139, 139, 0.42);
+  border-radius: var(--r-sm);
+  background: rgba(184, 106, 106, 0.1);
+  color: #e08b8b;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.add-to-list-note {
+  margin: 16px 0 0;
+  color: var(--ink-faint);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.add-to-list-note p {
+  margin: 0 0 6px;
+}
+
+/* ── Поиск ──────────────────────────────────────────────── */
+
+.add-to-list-search {
+  margin-top: 16px;
+}
+
+.add-to-list-search input,
+.add-to-list-form input {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.add-to-list-search input:focus,
+.add-to-list-form input:focus {
+  outline: none;
+  border-color: var(--azure-line);
+}
+
+/* ── Строки списков ─────────────────────────────────────── */
+
+.add-to-list-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-to-list-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease);
+}
+
+.add-to-list-item:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.add-to-list-item.is-on {
+  border-color: var(--azure-line);
+  color: var(--ink);
+  background: var(--azure-soft);
+}
+
+.add-to-list-item:disabled {
+  cursor: default;
+  opacity: 0.75;
+}
+
+.add-to-list-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 100px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.add-to-list-item.is-on .add-to-list-mark {
+  border-color: var(--azure);
+  color: var(--azure-bright);
+}
+
+.add-to-list-item-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.add-to-list-item-title {
+  overflow: hidden;
+  color: inherit;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-to-list-item-meta {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* ── Создание нового списка ─────────────────────────────── */
+
+.add-to-list-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.add-to-list-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-to-list-form button {
+  flex: none;
+  padding: 0 14px;
+  border: 1px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
+}
+
+.add-to-list-form button:hover:not(:disabled) {
+  border-color: var(--azure-bright);
+  color: var(--ink);
+}
+
+.add-to-list-form button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── Подвал ─────────────────────────────────────────────── */
+
+.add-to-list-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.add-to-list-all {
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.add-to-list-all:hover {
+  color: var(--ink);
+}
+
+.add-to-list-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.add-to-list-link:hover {
+  color: var(--ink);
+}
+
+@media (max-width: 480px) {
+  .add-to-list-overlay {
+    padding: 12px;
+  }
+
+  .add-to-list-modal {
+    padding: 20px 16px 16px;
+  }
+
+  .add-to-list-form {
+    flex-wrap: wrap;
+  }
+
+  .add-to-list-form button {
+    min-height: 40px;
+  }
+}

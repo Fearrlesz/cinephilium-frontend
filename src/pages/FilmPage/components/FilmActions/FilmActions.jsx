@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import api from '../../../../api/client';
 import WatchAction from '../WatchAction/WatchAction';
+import AddToListModal from '../AddToListModal/AddToListModal';
 import './FilmActions.css';
 
 const ERROR_TIMEOUT = 4000;
@@ -49,6 +50,7 @@ export default function FilmActions({ film, currentUser, onRequireAuth, viewer, 
   const [inWatchlist, setInWatchlist] = useState(() => Boolean(viewer?.inWatchlist ?? film?.inWatchlist));
   const [isLiking, setIsLiking] = useState(false);
   const [isWatchlistSaving, setIsWatchlistSaving] = useState(false);
+  const [listPickerOpen, setListPickerOpen] = useState(false);
   const [error, setError] = useState('');
   const errorTimer = useRef(null);
 
@@ -148,6 +150,16 @@ export default function FilmActions({ film, currentUser, onRequireAuth, viewer, 
     }
   }, [currentUser, film?._id, inWatchlist, isWatchlistSaving, onRequireAuth, onViewerChange]);
 
+  // «В список» открывает модалку со своими подборками. Гостю показываем то
+  // же окно входа, что и остальным действиям: уводить со страницы не нужно.
+  const openListPicker = () => {
+    if (!currentUser) {
+      onRequireAuth?.();
+      return;
+    }
+    setListPickerOpen(true);
+  };
+
   const authHint = !currentUser ? 'Войдите, чтобы сохранить фильм' : undefined;
 
   return (
@@ -201,9 +213,35 @@ export default function FilmActions({ film, currentUser, onRequireAuth, viewer, 
           watched={viewer ? Boolean(viewer.watched) : undefined}
           onWatchedChange={next => onViewerChange?.({ watched: next })}
         />
+
+        <button
+          type="button"
+          className="film-action film-action--lists"
+          onClick={openListPicker}
+          title={authHint || 'Добавить фильм в свой список'}
+        >
+          <svg className="film-action-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M4 6.5h10M4 12h10M4 17.5h6M17.5 12.5v6M14.5 15.5h6"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+          </svg>
+          <span>В список</span>
+        </button>
       </div>
 
-      {error && <p className="film-actions-error" role="alert">{error}</p>}
+      {error && <p className="film-action-error" role="alert">{error}</p>}
+
+      {listPickerOpen && currentUser && (
+        <AddToListModal
+          film={film}
+          currentUser={currentUser}
+          onClose={() => setListPickerOpen(false)}
+        />
+      )}
     </div>
   );
 }

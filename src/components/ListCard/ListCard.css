@@ -66,13 +66,21 @@
   overflow: hidden;
 }
 
+.list-card-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
 .list-card-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 8px 12px;
-  margin-top: auto;
-  padding-top: 4px;
+  min-width: 0;
   color: var(--ink-faint);
   font-family: var(--mono);
   font-size: 10px;
@@ -80,8 +88,27 @@
   text-transform: uppercase;
 }
 
+.list-card-open {
+  flex: none;
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.list-card-open:hover {
+  color: var(--ink);
+}
+
 .list-card-role {
   color: var(--ink-faint);
+}
+
+.list-card-role.is-own {
+  color: var(--azure-bright);
 }
 
 .list-card-person {

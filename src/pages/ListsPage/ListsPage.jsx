@@ -1,20 +1,31 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
+import { listMatchesQuery } from '../../utils/lists';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useNotification } from '../../context/NotificationContext';
 import Seo from '../../components/Seo/Seo';
 import ListCard from '../../components/ListCard/ListCard';
 import './ListsPage.css';
 
-async function fetchLists(featuredOnly) {
-  const { data } = featuredOnly
-    ? await api.get('/lists/featured', { params: { limit: 50 } })
-    : await api.get('/lists', { params: { limit: 50 } });
+const TABS = [
+  { key: 'all', label: 'Все списки' },
+  { key: 'mine', label: 'Мои списки' },
+  { key: 'featured', label: 'Выбор редакции' }
+];
+
+async function fetchLists(tab, userId) {
+  const params = { limit: 50 };
+  if (tab === 'mine' && userId) params.ownerId = String(userId);
+
+  const { data } = tab === 'featured'
+    ? await api.get('/lists/featured', { params })
+    : await api.get('/lists', { params });
+
   return {
     lists: Array.isArray(data?.lists) ? data.lists : [],
     pagination: data?.pagination || null
@@ -23,16 +34,23 @@ async function fetchLists(featuredOnly) {
 
 /**
  * Каталог списков. Публичные подборки видят все, свои приватные — владелец.
- * Создание списка доступно только авторизованному; гостю показываем окно
- * входа вместо формы, чтобы не уводить со страницы.
+ *
+ * DECISION (UI): «Мои списки» — отдельная вкладка. Раньше свои подборки были
+ * перемешаны с чужими в общем списке, и найти их можно было только глазами.
+ * Вкладка живёт в URL (?tab=mine), поэтому на неё можно вести ссылки из меню
+ * и со страницы фильма.
  */
 function ListsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { user } = useCurrentUser();
+  const { user, isLoading: userLoading } = useCurrentUser();
   const { showNotification } = useNotification();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [featuredOnly, setFeaturedOnly] = useState(false);
+  const requestedTab = searchParams.get('tab');
+  const tab = TABS.some(item => item.key === requestedTab) ? requestedTab : 'all';
+
+  const [query, setQuery] = useState('');
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -40,13 +58,36 @@ function ListsPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
+  const mineLocked = tab === 'mine' && !user && !userLoading;
+
   const listsQuery = useQuery({
-    queryKey: featuredOnly ? queryKeys.listsFeatured : queryKeys.lists(),
-    queryFn: () => fetchLists(featuredOnly),
+    queryKey: tab === 'featured'
+      ? queryKeys.listsFeatured
+      : tab === 'mine'
+        ? queryKeys.lists({ ownerId: user?._id || 'guest', limit: 50 })
+        : queryKeys.lists(),
+    queryFn: () => fetchLists(tab, user?._id),
+    enabled: tab !== 'mine' || Boolean(user),
     staleTime: 60_000
   });
 
   const lists = listsQuery.data?.lists || [];
+  const visibleLists = useMemo(
+    () => lists.filter(list => listMatchesQuery(list, query)),
+    [lists, query]
+  );
+
+  const selectTab = key => {
+    if (key === 'mine' && !user) {
+      openLoginPrompt('lists');
+      return;
+    }
+    setQuery('');
+    const next = new URLSearchParams(searchParams);
+    if (key === 'all') next.delete('tab');
+    else next.set('tab', key);
+    setSearchParams(next);
+  };
 
   const openCreate = () => {
     if (!user) {
@@ -76,13 +117,15 @@ function ListsPage() {
         isPublic
       });
       const created = data?.list;
+      const createdId = created?._id || created?.id;
+      if (!createdId) throw new Error('Сервер не вернул созданный список');
       await queryClient.invalidateQueries({ queryKey: ['lists'] });
       showNotification({
         title: 'Список создан',
         message: 'Добавьте фильмы на странице списка',
         type: 'success'
       });
-      navigate(`/list/${created?._id || created?.id}`);
+      navigate(`/list/${createdId}`);
     } catch (error) {
       const message = getErrorMessage(error, 'Не удалось создать список');
       setFormError(message);
@@ -90,6 +133,33 @@ function ListsPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const renderEmpty = () => {
+    if (tab === 'featured') {
+      return (
+        <div className="lists-status lists-status--empty">
+          <p>Выбор редакции пока пуст.</p>
+          <button type="button" className="lists-retry" onClick={() => selectTab('all')}>
+            Смотреть все списки
+          </button>
+        </div>
+      );
+    }
+
+    const isMine = tab === 'mine';
+    return (
+      <div className="lists-status lists-status--empty">
+        <p>
+          {isMine
+            ? 'У вас пока нет списков. Соберите первый — фильмы добавляются со страницы фильма.'
+            : 'Списков пока нет. Создайте первый.'}
+        </p>
+        <button type="button" className="lists-create-btn" onClick={openCreate}>
+          Создать список
+        </button>
+      </div>
+    );
   };
 
   return (
@@ -101,12 +171,12 @@ function ListsPage() {
       />
 
       <header className="lists-head">
-        <div>
+        <div className="lists-head-main">
           <p className="lists-kicker">Подборки</p>
           <h1 className="lists-title">Списки фильмов</h1>
           <p className="lists-lead">
-            Кураторские и зрительские подборки. Список можно клонировать себе
-            и выгрузить в CSV для Letterboxd.
+            Списки — это подборки фильмов. Свои подборки живут во вкладке
+            «Мои списки», а на странице любого фильма есть кнопка «В список».
           </p>
         </div>
         <button type="button" className="lists-create-btn" onClick={openCreate}>
@@ -116,6 +186,10 @@ function ListsPage() {
 
       {creating && (
         <form className="lists-form" onSubmit={submit} aria-label="Новый список">
+          <div className="lists-form-head">
+            <h2 className="lists-form-title">Новый список</h2>
+            <p className="lists-form-note">После создания откроется страница списка.</p>
+          </div>
           <div className="lists-form-field">
             <label htmlFor="list-create-title">Название</label>
             <input
@@ -164,32 +238,67 @@ function ListsPage() {
         </form>
       )}
 
-      <div className="lists-filters" role="tablist" aria-label="Фильтр списков">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!featuredOnly}
-          className={`lists-filter${!featuredOnly ? ' is-active' : ''}`}
-          onClick={() => setFeaturedOnly(false)}
-        >
-          Все списки
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={featuredOnly}
-          className={`lists-filter${featuredOnly ? ' is-active' : ''}`}
-          onClick={() => setFeaturedOnly(true)}
-        >
-          Выбор редакции
-        </button>
+      <div className="lists-toolbar">
+        <div className="lists-filters" role="tablist" aria-label="Фильтр списков">
+          {TABS.map(item => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.key}
+              className={`lists-filter${tab === item.key ? ' is-active' : ''}`}
+              onClick={() => selectTab(item.key)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+
+        {lists.length > 0 && (
+          <div className="lists-search">
+            <input
+              type="search"
+              value={query}
+              onChange={event => setQuery(event.target.value)}
+              placeholder="Найти список"
+              aria-label="Поиск по спискам"
+            />
+            {query && (
+              <button
+                type="button"
+                className="lists-search-clear"
+                onClick={() => setQuery('')}
+                aria-label="Очистить поиск"
+              >
+                ×
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {listsQuery.isPending && (
-        <div className="lists-status">Загружаем списки…</div>
+      {mineLocked && (
+        <div className="lists-status lists-status--empty">
+          <p>Свои списки видны после входа. Чужие публичные подборки открыты всем.</p>
+          <button type="button" className="lists-retry" onClick={() => openLoginPrompt('lists')}>
+            Войти в аккаунт
+          </button>
+        </div>
       )}
 
-      {listsQuery.isError && (
+      {!mineLocked && listsQuery.isPending && (
+        <div className="lists-grid lists-grid--skeleton" aria-hidden="true">
+          {[0, 1, 2].map(item => (
+            <div className="lists-skeleton" key={item}>
+              <span className="lists-skeleton-line lists-skeleton-line--title" />
+              <span className="lists-skeleton-line" />
+              <span className="lists-skeleton-line lists-skeleton-line--short" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!mineLocked && listsQuery.isError && (
         <div className="lists-status lists-status--error" role="alert">
           {getErrorMessage(listsQuery.error, 'Не удалось загрузить списки')}
           <button type="button" className="lists-retry" onClick={() => listsQuery.refetch()}>
@@ -198,18 +307,30 @@ function ListsPage() {
         </div>
       )}
 
-      {!listsQuery.isPending && !listsQuery.isError && lists.length === 0 && (
-        <div className="lists-status">
-          {featuredOnly
-            ? 'Выбор редакции пока пуст.'
-            : 'Списков пока нет. Создайте первый.'}
+      {!mineLocked && !listsQuery.isPending && !listsQuery.isError && lists.length === 0 && (
+        renderEmpty()
+      )}
+
+      {!mineLocked && !listsQuery.isError && lists.length > 0 && visibleLists.length === 0 && (
+        <div className="lists-status lists-status--empty">
+          <p>По запросу «{query.trim()}» ничего не найдено.</p>
+          <button type="button" className="lists-retry" onClick={() => setQuery('')}>
+            Сбросить поиск
+          </button>
         </div>
       )}
 
-      {lists.length > 0 && (
-        <div className="lists-grid">
-          {lists.map(list => <ListCard key={list._id || list.id} list={list} />)}
-        </div>
+      {!mineLocked && visibleLists.length > 0 && (
+        <>
+          <p className="lists-count" aria-live="polite">
+            {query.trim()
+              ? `Найдено: ${visibleLists.length}`
+              : `${lists.length} ${lists.length === 1 ? 'список' : lists.length >= 2 && lists.length <= 4 ? 'списка' : 'списков'}`}
+          </p>
+          <div className="lists-grid">
+            {visibleLists.map(list => <ListCard key={list._id || list.id} list={list} />)}
+          </div>
+        </>
       )}
     </div>
   );

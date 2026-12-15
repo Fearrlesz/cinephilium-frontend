@@ -563,17 +563,30 @@ function ListsTab({ userId, isOwnProfile }) {
   if (lists.length === 0) {
     return (
       <ProfileEmpty>
-        {isOwnProfile
-          ? 'Вы ещё не создали ни одного списка. Откройте раздел «Списки», чтобы собрать первый.'
-          : 'Публичных списков пока нет.'}
+        {isOwnProfile ? (
+          <>
+            Вы ещё не создали ни одного списка.{' '}
+            <Link to="/lists?tab=mine">Открыть раздел «Списки»</Link>, чтобы собрать первый.
+          </>
+        ) : 'Публичных списков пока нет.'}
       </ProfileEmpty>
     );
   }
 
   return (
-    <div className="profile-lists-grid">
-      {lists.map(list => <ListCard key={list._id || list.id} list={list} />)}
-    </div>
+    <>
+      <div className="profile-lists-head">
+        <Link
+          to={isOwnProfile ? '/lists?tab=mine' : '/lists'}
+          className="profile-lists-all"
+        >
+          Все списки <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+      <div className="profile-lists-grid">
+        {lists.map(list => <ListCard key={list._id || list.id} list={list} />)}
+      </div>
+    </>
   );
 }
 
