@@ -1,6 +1,6 @@
 // Постеры всегда идут через наш бэкенд: image.tmdb.org из России недоступен,
 // поэтому прямые ссылки TMDB в браузере не загружаются ни с VPN, ни без него.
-const API_URL = process.env.REACT_APP_API_URL || 'https://cinephilium-backend.onrender.com/api';
+const API_URL = process.env.REACT_APP_API_URL || 'https://cinephilium-backend.layero.app/api';
 const API_ORIGIN = (
   process.env.REACT_APP_BACKEND_URL || API_URL.replace(/\/api\/?$/, '')
 ).replace(/\/$/, '');

@@ -13,9 +13,9 @@ Node: v24.22.1. Lighthouse: 13.7.0. Chrome: 158.0.8127.108.
 2. `npx serve -s build -l 5000` — статика на `http://localhost:5000`.
 3. API — локальный бэкенд на `http://localhost:5001` (`node src/server.js`,
    переменная `CORS_ORIGIN=http://localhost:5000`), данные — боевая база Atlas.
-   Публичный API на Render не отдаёт `Access-Control-Allow-Origin` для
+   Публичный API на Layero не отдаёт `Access-Control-Allow-Origin` для
    localhost, поэтому браузерные замеры против него невозможны.
-4. Картинки — через боевой прокси `https://cinephilium-backend.onrender.com`
+4. Картинки — через боевой прокси `https://cinephilium-backend.layero.app`
    (`REACT_APP_BACKEND_URL`): `image.tmdb.org` с машины замера напрямую
    недоступен, а прокси отдаёт те же байты, что и в проде.
 5. Перед серией — прогрев API (`films`, `events`, `top`, `facets`, страница
@@ -93,7 +93,7 @@ node src/server.js
 cd C:\Users\borod\cinephilium-frontend
 $env:GENERATE_SOURCEMAP='false'
 $env:REACT_APP_API_URL='http://localhost:5001/api'
-$env:REACT_APP_BACKEND_URL='https://cinephilium-backend.onrender.com'
+$env:REACT_APP_BACKEND_URL='https://cinephilium-backend.layero.app'
 npm run build
 npx serve -s build -l 5000
 

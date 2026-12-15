@@ -2,15 +2,15 @@
   "rewrites": [
     {
       "source": "/sitemap.xml",
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/sitemap.xml"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/sitemap.xml"
     },
     {
       "source": "/sitemap-:n.xml",
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/sitemap-:n.xml"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/sitemap-:n.xml"
     },
     {
       "source": "/robots.txt",
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/robots.txt"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/robots.txt"
     },
     {
       "source": "/film/:id",
@@ -21,7 +21,7 @@
           "value": "([Tt]elegram|[Ww]hats[Aa]pp|[Ff]acebookexternalhit|[Tt]witterbot|[Dd]iscordbot|[Ss]lackbot|vk[Ss]hare|[Ll]inked[Ii]n[Bb]ot|[Gg]ooglebot|[Bb]ingbot|[Yy]andex|[Aa]pplebot|[Pp]interest|[Rr]ed[Dd]itbot|[Ss]kype[Uu]ri[Pp]review|[Ee]mbedly|[Bb]ot/|[Cc]url|[Ww]get)"
         }
       ],
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/shell/film/:id"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/shell/film/:id"
     },
     {
       "source": "/person/:id",
@@ -32,7 +32,7 @@
           "value": "([Tt]elegram|[Ww]hats[Aa]pp|[Ff]acebookexternalhit|[Tt]witterbot|[Dd]iscordbot|[Ss]lackbot|vk[Ss]hare|[Ll]inked[Ii]n[Bb]ot|[Gg]ooglebot|[Bb]ingbot|[Yy]andex|[Aa]pplebot|[Pp]interest|[Rr]ed[Dd]itbot|[Ss]kype[Uu]ri[Pp]review|[Ee]mbedly|[Bb]ot/|[Cc]url|[Ww]get)"
         }
       ],
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/shell/person/:id"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/shell/person/:id"
     },
     {
       "source": "/studio/:id",
@@ -43,7 +43,7 @@
           "value": "([Tt]elegram|[Ww]hats[Aa]pp|[Ff]acebookexternalhit|[Tt]witterbot|[Dd]iscordbot|[Ss]lackbot|vk[Ss]hare|[Ll]inked[Ii]n[Bb]ot|[Gg]ooglebot|[Bb]ingbot|[Yy]andex|[Aa]pplebot|[Pp]interest|[Rr]ed[Dd]itbot|[Ss]kype[Uu]ri[Pp]review|[Ee]mbedly|[Bb]ot/|[Cc]url|[Ww]get)"
         }
       ],
-      "destination": "https://cinephilium-backend.onrender.com/api/seo/shell/studio/:id"
+      "destination": "https://cinephilium-backend.layero.app/api/seo/shell/studio/:id"
     },
     {
       "source": "/((?!api/).*)",

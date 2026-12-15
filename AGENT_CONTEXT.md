@@ -42,7 +42,7 @@ REACT_APP_API_URL=http://127.0.0.1:3000/api npm start
 ```
 
 Если переменная не задана, `src/api/client.js` использует прод-адрес
-`https://cinephilium-backend.onrender.com/api`. Для локальной проверки всегда
+`https://cinephilium-backend.layero.app/api`. Для локальной проверки всегда
 выставляй `REACT_APP_API_URL` явно.
 
 Тесты есть: `npm test` (Jest/CRA) — юнит-тесты моделей и утилит (`activityModel`,

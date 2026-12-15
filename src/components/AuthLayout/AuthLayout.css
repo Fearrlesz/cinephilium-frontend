@@ -344,6 +344,131 @@
   max-width: 460px;
 }
 
+/* ── Вход через Telegram ─────────────────────────────────── */
+.auth-telegram {
+  margin-bottom: 4px;
+}
+
+.auth-telegram-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+  border: 1px solid var(--azure);
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease);
+}
+
+.auth-telegram-btn:hover:not(:disabled) {
+  background: var(--azure);
+  border-color: var(--azure);
+  color: var(--void);
+}
+
+.auth-telegram-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.auth-telegram-icon {
+  flex: none;
+  color: var(--azure-bright);
+}
+
+.auth-telegram-btn:hover:not(:disabled) .auth-telegram-icon {
+  color: var(--void);
+}
+
+.auth-telegram-pending {
+  margin-bottom: 4px;
+  padding: 14px;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+}
+
+.auth-telegram-pending-title {
+  margin: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.auth-telegram-status {
+  margin: 0 0 12px;
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+.auth-telegram-link {
+  display: inline-block;
+  margin-right: 16px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--azure-bright);
+  text-decoration: none;
+}
+
+.auth-telegram-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.auth-telegram-cancel {
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+
+.auth-telegram-cancel:hover {
+  color: var(--ink);
+}
+
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.auth-divider span {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.10em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
 @media (max-width: 1024px) {
   .auth-layout {
     gap: 40px;

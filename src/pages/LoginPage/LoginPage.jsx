@@ -1,9 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import api, { setAccessToken, getAccessToken } from '../../api/client';
 import { getErrorMessage } from '../../utils/apiError';
 import { useNotification } from '../../context/NotificationContext';
 import { validatePassword, validateNickname } from '../../utils/ratingUtils';
+import TelegramLogin from '../../components/TelegramLogin/TelegramLogin';
 import '../../components/AuthLayout/AuthLayout.css';
 
 const PASSWORD_MIN = 8;
@@ -21,6 +22,7 @@ function LoginPage({ initialStage = 'login' }) {
   const [password, setPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [inviteRequired, setInviteRequired] = useState(true);
+  const [telegramConfig, setTelegramConfig] = useState({ enabled: false });
   const [consentPersonal, setConsentPersonal] = useState(false);
   const [consentCookies, setConsentCookies] = useState(false);
   const [error, setError] = useState('');
@@ -39,22 +41,39 @@ function LoginPage({ initialStage = 'login' }) {
       .then(response => {
         if (cancelled) return;
         setInviteRequired(response.data?.inviteRequired !== false);
+        setTelegramConfig(
+          response.data?.telegramLogin?.enabled
+            ? response.data.telegramLogin
+            : { enabled: false }
+        );
       })
       .catch(() => {
-        if (!cancelled) setInviteRequired(true);
+        if (!cancelled) {
+          setInviteRequired(true);
+          setTelegramConfig({ enabled: false });
+        }
       });
     return () => { cancelled = true; };
   }, []);
 
-  const finishAuth = (accessToken) => {
+  const finishAuth = useCallback((accessToken, { created = false } = {}) => {
     setAccessToken(accessToken);
     showNotification({
-      title: 'Добро пожаловать!',
-      message: 'Вы вошли в аккаунт',
+      title: created ? 'Аккаунт создан' : 'Добро пожаловать!',
+      message: created ? 'Добро пожаловать в Синефилиум' : 'Вы вошли в аккаунт',
       type: 'success'
     });
     navigate('/');
-  };
+  }, [navigate, showNotification]);
+
+  const handleTelegramSuccess = useCallback((data) => {
+    const accessToken = data?.accessToken;
+    if (!accessToken) {
+      setError('Сервер не вернул accessToken');
+      return;
+    }
+    finishAuth(accessToken, { created: Boolean(data?.created) });
+  }, [finishAuth]);
 
   const validateCredentials = () => {
     if (!validateNickname(nickname.trim())) {
@@ -98,12 +117,7 @@ function LoginPage({ initialStage = 'login' }) {
     });
     const accessToken = response.data?.accessToken;
     if (!accessToken) throw new Error('Сервер не вернул accessToken');
-    showNotification({
-      title: 'Аккаунт создан',
-      message: 'Добро пожаловать в Синефилиум',
-      type: 'success'
-    });
-    finishAuth(accessToken);
+    finishAuth(accessToken, { created: true });
   };
 
   const handleSubmit = async (e) => {
@@ -132,11 +146,31 @@ function LoginPage({ initialStage = 'login' }) {
       <p className="auth-subtitle">
         {isLogin
           ? 'Войдите, чтобы оценивать фильмы и вести дневник.'
-          : 'Регистрация по инвайт-коду от администратора.'}
+          : telegramConfig.enabled
+            ? 'Регистрация через Telegram за подписку на канал или по инвайт-коду от администратора.'
+            : 'Регистрация по инвайт-коду от администратора.'}
       </p>
 
       {error && <div className="auth-error">{error}</div>}
       {info && <div className="auth-success">{info}</div>}
+
+      {telegramConfig.enabled && (
+        <>
+          <TelegramLogin
+            config={telegramConfig}
+            isRegister={!isLogin}
+            consentPersonal={consentPersonal}
+            consentCookies={consentCookies}
+            onConsentPersonalChange={setConsentPersonal}
+            onConsentCookiesChange={setConsentCookies}
+            onClearError={() => setError('')}
+            onSuccess={handleTelegramSuccess}
+          />
+          <div className="auth-divider">
+            <span>{isLogin ? 'или по никнейму и паролю' : 'или по инвайт-коду'}</span>
+          </div>
+        </>
+      )}
 
       <form onSubmit={handleSubmit}>
         <label className="auth-field">
@@ -194,32 +228,36 @@ function LoginPage({ initialStage = 'login' }) {
               </p>
             )}
 
-            <label className="auth-check">
-              <input
-                type="checkbox"
-                checked={consentPersonal}
-                onChange={(e) => setConsentPersonal(e.target.checked)}
-              />
-              <span>
-                Согласен на{' '}
-                <Link to="/privacy#personal-data" target="_blank" rel="noopener noreferrer">
-                  обработку персональных данных
-                </Link>
-              </span>
-            </label>
-            <label className="auth-check">
-              <input
-                type="checkbox"
-                checked={consentCookies}
-                onChange={(e) => setConsentCookies(e.target.checked)}
-              />
-              <span>
-                Согласен на{' '}
-                <Link to="/privacy#cookies" target="_blank" rel="noopener noreferrer">
-                  использование cookie
-                </Link>
-              </span>
-            </label>
+            {!telegramConfig.enabled && (
+              <>
+                <label className="auth-check">
+                  <input
+                    type="checkbox"
+                    checked={consentPersonal}
+                    onChange={(e) => setConsentPersonal(e.target.checked)}
+                  />
+                  <span>
+                    Согласен на{' '}
+                    <Link to="/privacy#personal-data" target="_blank" rel="noopener noreferrer">
+                      обработку персональных данных
+                    </Link>
+                  </span>
+                </label>
+                <label className="auth-check">
+                  <input
+                    type="checkbox"
+                    checked={consentCookies}
+                    onChange={(e) => setConsentCookies(e.target.checked)}
+                  />
+                  <span>
+                    Согласен на{' '}
+                    <Link to="/privacy#cookies" target="_blank" rel="noopener noreferrer">
+                      использование cookie
+                    </Link>
+                  </span>
+                </label>
+              </>
+            )}
           </>
         )}
 
