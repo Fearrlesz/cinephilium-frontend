@@ -3,9 +3,9 @@
 // ============================================================
 
 import axios from 'axios';
+import { normalizeApiUrl } from '../utils/backendUrl';
 
-export const API_BASE_URL =
-  process.env.REACT_APP_API_URL || 'https://cinephilium-backend.layero.app/api';
+export const API_BASE_URL = normalizeApiUrl(process.env.REACT_APP_API_URL);
 
 export const ACCESS_TOKEN_KEY = 'accessToken';
 export const AUTH_LOGOUT_EVENT = 'auth:logout';
