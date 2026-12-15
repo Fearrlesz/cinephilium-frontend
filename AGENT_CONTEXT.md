@@ -1,10 +1,10 @@
 # Контекст фронтенда Cinephilium
 
-**Дата среза:** 09.12.2026
+**Дата среза:** 15.12.2026
 **Ветка:** `main`  
 **Репозиторий:** https://github.com/Fearrlesz/cinephilium-frontend  
 **Бэкенд:** https://github.com/Fearrlesz/cinephilium-backend  
-**Документация версии:** `CHANGELOG.md` (4.12.0)
+**Документация версии:** `CHANGELOG.md` (4.14.0)
 **Дизайн-хендофф:** `DESIGN_HANDOFF.md` — палитра, типографика, компоненты,
 точные значения из `tokens.css`.
 
@@ -45,7 +45,9 @@ REACT_APP_API_URL=http://127.0.0.1:3000/api npm start
 `https://cinephilium-backend.onrender.com/api`. Для локальной проверки всегда
 выставляй `REACT_APP_API_URL` явно.
 
-Автотестов нет. Проверка изменений — `npm run build` плюс ручные сценарии в браузере.
+Тесты есть: `npm test` (Jest/CRA) — юнит-тесты моделей и утилит (`activityModel`,
+`listImportModel`, `TasteMap`, `lists`, `scoring`, `seo`, `credits` и др.), плюс
+`npm run build` и ручные сценарии в браузере.
 Для UI-прогонов удобно поднимать локальный бэкенд на отдельном порту и смотреть
 страницу фильма в реальном Chrome.
 
@@ -801,8 +803,7 @@ F1 закрыл блок оценки, F2 — комментарии к филь
 - `HomePage`, карточки фильмов, топы — старые поля (`averageRating`/`finalScore`).
 - `RatingDetailsModal` — легаси-поля `finalScore`/`base1`.
 - Выбор vibe в комментариях — не входит в F7; отдельных задач под него нет.
-- `package.json` version `2.0.0` не синхронизирован с `CHANGELOG.md` 4.8.0;
-  ориентируйся на CHANGELOG.
+- `package.json` version синхронизирован с `CHANGELOG.md` (4.14.0).
 
 ### Живая проверка F2/F3/F4/F5/F6/F7/F8
 
@@ -981,6 +982,11 @@ F3 — 29/29, F4 — 40/40, F5/F6 — 19/19, F7 — 16/16, F8 — 47/47. Жив�
     а не `navigate('/login')`; автопоказ окна — один раз за браузер
     (`cinephilium:login-prompt-seen`). Редирект на `/login` — только у
     защищённых маршрутов (`AdminPanel`, `/profile`).
+18. 4.14: раздел списков — маршруты `/lists` и `/list/:id`, общий `src/utils/lists.js`;
+    вход в список всегда доступен со страницы фильма (`AddToListModal`), импорт
+    Letterboxd — трёхшаговый `ListImportModal`. Рекомендации — отдельная
+    `/recommendations`; карта вкуса (`TasteMap`) — 15 критериев и блок
+    «Заявляю ↔ делаю» (declared против canonical, честный fallback 30/25/20/15/10).
 
 ---
 

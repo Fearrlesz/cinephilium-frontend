@@ -68,7 +68,8 @@ npm test
 src/
   api/          axios-клиент, queryClient/queryKeys, модули запросов
   components/   Header, ActivityFeed, SearchPalette, NotificationBell,
-                FollowButton, SimilarFilms, TasteMap, ErrorBoundary…
+                FollowButton, SimilarFilms, TasteMap, ListCard, ListBadge,
+                ListImportModal, ErrorBoundary…
   context/      NotificationContext
   hooks/        react-query-хуки, useSeo, useNotifications, useDebouncedValue…
   pages/        страницы маршрутов
@@ -87,6 +88,8 @@ src/
 | `/user/:id` | профиль другого зрителя |
 | `/critic` | страница критика |
 | `/person/:id`, `/studio/:id` | персона и студия |
+| `/recommendations` | страница рекомендаций: порядок и фильтры |
+| `/lists`, `/list/:id` | списки и страница списка |
 | `/top`, `/about`, `/contact`, `/privacy` | рейтинг зрителей и служебные страницы |
 | `/admin` | админ-панель |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | авторизация |
