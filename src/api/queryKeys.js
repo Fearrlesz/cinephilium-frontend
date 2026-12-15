@@ -82,6 +82,7 @@ export const queryKeys = {
   // Списки фильмов: каталог, карточка списка, любимые слоты профиля.
   lists: (params = {}) => ['lists', normalizeParams(params)],
   listsFeatured: ['listsFeatured'],
+  listsOfficial: (limit = 50) => ['listsOfficial', Number(limit)],
   list: id => ['list', String(id)],
   filmLists: id => ['filmLists', String(id)],
   userFavorites: id => ['favorites', String(id)]

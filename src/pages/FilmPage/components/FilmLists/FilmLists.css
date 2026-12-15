@@ -23,15 +23,16 @@
   color: var(--azure-bright);
 }
 
-.film-lists-badge {
-  border: 1px solid var(--azure-line);
-  border-radius: 100px;
-  padding: 1px 6px;
-  color: var(--azure-bright);
-  font-family: var(--mono);
-  font-size: 8.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.film-lists-badge-wrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.film-lists-badge-wrap .list-flag {
+  font-size: 8px;
+  padding: 2px 7px 2px 6px;
+  gap: 4px;
 }
 
 .film-lists-note {

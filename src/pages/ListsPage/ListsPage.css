@@ -47,6 +47,17 @@
   line-height: 1.6;
 }
 
+.lists-lead-link {
+  color: var(--azure-bright);
+  text-decoration: none;
+}
+
+.lists-lead-link:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 .lists-create-btn,
 .lists-submit {
   border: 1px solid var(--azure-line);

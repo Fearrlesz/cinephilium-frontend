@@ -21,6 +21,7 @@ import CatalogPage from './pages/CatalogPage/CatalogPage';
 import RecommendationsPage from './pages/RecommendationsPage/RecommendationsPage';
 import ListsPage from './pages/ListsPage/ListsPage';
 import ListPage from './pages/ListPage/ListPage';
+import EditorialPage from './pages/EditorialPage/EditorialPage';
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
@@ -91,6 +92,7 @@ function App() {
               <Route path="/catalog" element={<CatalogPage />} />
               <Route path="/recommendations" element={<RecommendationsPage />} />
               <Route path="/lists" element={<ListsPage />} />
+              <Route path="/editorial" element={<EditorialPage />} />
               <Route path="/list/:id" element={<ListPage />} />
               <Route path="/about" element={<AboutPage />} />
               <Route path="/top" element={<TopUsersPage />} />

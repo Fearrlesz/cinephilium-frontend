@@ -187,6 +187,18 @@
   color: var(--azure-bright);
 }
 
+.home-official-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+/* Блок редакции стоит прямо перед переключателем оси топа. Без отступа
+   вкладки прилипают к карточкам и читаются как их продолжение. */
+.home-official + .home-sort {
+  margin-top: 34px;
+}
+
 .home-top-grid {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -354,6 +366,10 @@
 @media (max-width: 620px) {
   .home-title {
     font-size: 44px;
+  }
+
+  .home-official-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .home-top-grid,

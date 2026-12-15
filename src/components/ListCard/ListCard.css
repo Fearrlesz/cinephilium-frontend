@@ -49,11 +49,6 @@
   text-transform: uppercase;
 }
 
-.list-card-badge--featured {
-  border-color: var(--azure-line);
-  color: var(--azure-bright);
-}
-
 .list-card-desc {
   margin: 0;
   color: var(--ink-muted);

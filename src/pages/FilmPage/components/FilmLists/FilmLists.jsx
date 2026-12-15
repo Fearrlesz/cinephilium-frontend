@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../../../api/client';
 import { queryKeys } from '../../../../api/queryKeys';
+import ListBadge from '../../../../components/ListBadge/ListBadge';
 import './FilmLists.css';
 
 /**
@@ -53,7 +54,10 @@ function FilmLists({ filmId }) {
             <li key={list._id || list.id}>
               <Link to={`/list/${list._id || list.id}`} className="film-lists-link">
                 <span className="film-lists-title">{list.title}</span>
-                {list.isFeatured && <span className="film-lists-badge">Выбор редакции</span>}
+                <span className="film-lists-badge-wrap">
+                  {list.isOfficial && <ListBadge kind="official" />}
+                  {list.isFeatured && <ListBadge kind="featured" />}
+                </span>
               </Link>
             </li>
           ))}

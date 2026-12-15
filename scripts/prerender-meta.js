@@ -33,6 +33,11 @@ const ROUTES = [
     description: 'Каталог Cinephilium: фильтры по жанру и году, сортировка по технической, вайб- и общей оценке.'
   },
   {
+    path: '/editorial',
+    title: 'Списки редакции — Cinephilium',
+    description: 'Официальные подборки фильмов от команды Cinephilium: тематические коллекции, гид по жанрам и важные фильмы.'
+  },
+  {
     path: '/top',
     title: 'Топ участников — Cinephilium',
     description: 'Топ участников Cinephilium по вкладу: оценки, рецензии и активность в сообществе.'

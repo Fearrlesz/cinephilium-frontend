@@ -10,6 +10,7 @@ import useCurrentUser from '../../hooks/useCurrentUser';
 import Seo from '../../components/Seo/Seo';
 import { DEFAULT_DESCRIPTION, defaultOgImage } from '../../utils/seo';
 import PosterImage from '../../components/PosterImage/PosterImage';
+import ListCard from '../../components/ListCard/ListCard';
 import './HomePage.css';
 
 const SORTS = [
@@ -99,8 +100,19 @@ function HomePage() {
     staleTime: HOME_SECTION_STALE_TIME
   });
 
+  // Официальные списки редакции. Отдельная витрина, не «Выбор редакции».
+  const officialQuery = useQuery({
+    queryKey: queryKeys.listsOfficial(4),
+    queryFn: async () => {
+      const { data } = await api.get('/lists/official', { params: { limit: 4 } });
+      return Array.isArray(data?.lists) ? data.lists : [];
+    },
+    staleTime: HOME_SECTION_STALE_TIME
+  });
+
   const topFilms = topQuery.data || [];
   const newFilms = newQuery.data || [];
+  const officialLists = officialQuery.data || [];
 
   const handleHeroSearch = (event) => {
     event.preventDefault();
@@ -149,6 +161,22 @@ function HomePage() {
       </section>
 
       <RecommendationsBlock />
+
+      {officialLists.length > 0 && (
+        <section className="home-section home-official">
+          <div className="home-section-head">
+            <h2 className="home-section-title">От редакции</h2>
+            <Link to="/editorial" className="home-section-link">
+              Все списки редакции →
+            </Link>
+          </div>
+          <div className="home-official-grid">
+            {officialLists.map(list => (
+              <ListCard key={list._id || list.id} list={list} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="home-sort" role="tablist" aria-label="Ось топа">
         {SORTS.map(item => (

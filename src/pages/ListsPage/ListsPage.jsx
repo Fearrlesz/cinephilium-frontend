@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
@@ -55,6 +55,7 @@ function ListsPage() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [isPublic, setIsPublic] = useState(true);
+  const [isOfficial, setIsOfficial] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
 
@@ -114,12 +115,16 @@ function ListsPage() {
       const { data } = await api.post('/lists', {
         title: cleanTitle,
         description: description.trim(),
-        isPublic
+        isPublic,
+        ...(user?.isAdmin ? { isOfficial } : {})
       });
       const created = data?.list;
       const createdId = created?._id || created?.id;
       if (!createdId) throw new Error('Сервер не вернул созданный список');
-      await queryClient.invalidateQueries({ queryKey: ['lists'] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['lists'] }),
+        queryClient.invalidateQueries({ queryKey: ['listsOfficial'] })
+      ]);
       showNotification({
         title: 'Список создан',
         message: 'Добавьте фильмы на странице списка',
@@ -177,6 +182,8 @@ function ListsPage() {
           <p className="lists-lead">
             Списки — это подборки фильмов. Свои подборки живут во вкладке
             «Мои списки», а на странице любого фильма есть кнопка «В список».
+            Официальные подборки команды — в разделе{' '}
+            <Link to="/editorial" className="lists-lead-link">«От редакции»</Link>.
           </p>
         </div>
         <button type="button" className="lists-create-btn" onClick={openCreate}>
@@ -215,10 +222,29 @@ function ListsPage() {
             <input
               type="checkbox"
               checked={isPublic}
-              onChange={event => setIsPublic(event.target.checked)}
+              onChange={event => {
+                const checked = event.target.checked;
+                setIsPublic(checked);
+                // Официальный список по определению публичный.
+                if (!checked) setIsOfficial(false);
+              }}
             />
             <span>Публичный список</span>
           </label>
+          {user?.isAdmin && (
+            <label className="lists-check">
+              <input
+                type="checkbox"
+                checked={isOfficial}
+                onChange={event => {
+                  const checked = event.target.checked;
+                  setIsOfficial(checked);
+                  if (checked) setIsPublic(true);
+                }}
+              />
+              <span>Официальный список редакции (публичный)</span>
+            </label>
+          )}
 
           {formError && <p className="lists-error" role="alert">{formError}</p>}
 

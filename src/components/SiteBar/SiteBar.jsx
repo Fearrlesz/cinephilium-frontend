@@ -10,6 +10,7 @@ const STATIC_CRUMBS = {
   '/catalog': [{ label: 'Каталог', to: '/catalog' }],
   '/recommendations': [{ label: 'Рекомендации', to: '/recommendations' }],
   '/lists': [{ label: 'Списки', to: '/lists' }],
+  '/editorial': [{ label: 'От редакции', to: '/editorial' }],
   '/critic': [{ label: 'Архитектор', to: '/critic' }],
   '/top': [{ label: 'Топ', to: '/top' }],
   '/about': [{ label: 'О системе', to: '/about' }],
@@ -133,6 +134,11 @@ function SiteBar() {
             {pathname !== '/lists' && (
               <Link to="/lists" className="site-bar-lists">
                 Списки
+              </Link>
+            )}
+            {pathname !== '/editorial' && (
+              <Link to="/editorial" className="site-bar-lists">
+                От редакции
               </Link>
             )}
 

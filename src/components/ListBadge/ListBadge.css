@@ -1,0 +1,56 @@
+/* Статусные плашки списков: «От редакции» и «Выбор редакции».
+   Тонкая рамка + мягкий градиент + внутренний блик дают «металлический»
+   вид без тяжёлых теней и не спорят с постерами. */
+.list-flag {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border: 1px solid transparent;
+  border-radius: 100px;
+  background-clip: padding-box;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.13em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.list-flag-mark {
+  font-size: 9px;
+  line-height: 1;
+  transform: translateY(-0.5px);
+}
+
+/* Официальный список команды — тёплое золото. */
+.list-flag--official {
+  color: #f1d7a2;
+  border-color: rgba(226, 190, 126, 0.42);
+  background-image: linear-gradient(180deg, rgba(226, 190, 126, 0.2), rgba(226, 190, 126, 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 200, 0.16),
+    0 0 18px -6px rgba(226, 190, 126, 0.55);
+}
+
+.list-flag--official .list-flag-mark {
+  color: #e8c98f;
+  text-shadow: 0 0 8px rgba(232, 201, 143, 0.6);
+}
+
+/* «Выбор редакции» — отметка сообщества, поэтому холодная лазурь. */
+.list-flag--featured {
+  color: #a8d2f4;
+  border-color: rgba(126, 184, 234, 0.38);
+  background-image: linear-gradient(180deg, rgba(91, 155, 213, 0.22), rgba(91, 155, 213, 0.06));
+  box-shadow:
+    inset 0 1px 0 rgba(200, 228, 255, 0.14),
+    0 0 18px -6px rgba(91, 155, 213, 0.6);
+}
+
+.list-flag--featured .list-flag-mark {
+  color: #9ccdf2;
+  text-shadow: 0 0 8px rgba(156, 205, 242, 0.55);
+}

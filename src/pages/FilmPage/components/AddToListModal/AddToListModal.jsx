@@ -98,6 +98,7 @@ function AddToListModal({ film, currentUser, onClose }) {
   const refreshLists = async listIdValue => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['lists'] }),
+      queryClient.invalidateQueries({ queryKey: ['listsOfficial'] }),
       queryClient.invalidateQueries({ queryKey: ['filmLists'] }),
       listIdValue
         ? queryClient.invalidateQueries({ queryKey: queryKeys.list(listIdValue) })

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { listAuthor, listId, pluralFilms } from '../../utils/lists';
+import ListBadge from '../ListBadge/ListBadge';
 import './ListCard.css';
 
 function PersonMark({ person }) {
@@ -40,7 +41,8 @@ function ListCard({ list }) {
           {list.title}
         </Link>
         <div className="list-card-badges">
-          {list.isFeatured && <span className="list-card-badge list-card-badge--featured">Выбор редакции</span>}
+          {list.isOfficial && <ListBadge kind="official" />}
+          {list.isFeatured && <ListBadge kind="featured" />}
           {!list.isPublic && <span className="list-card-badge">Приватный</span>}
         </div>
       </div>
