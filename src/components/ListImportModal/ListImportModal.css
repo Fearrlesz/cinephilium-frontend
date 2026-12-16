@@ -126,9 +126,9 @@
 }
 
 .list-import-callout.is-warning {
-  border-color: rgba(214, 138, 166, 0.4);
-  background: rgba(214, 138, 166, 0.08);
-  color: var(--pink);
+  border-color: var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--danger);
 }
 
 .list-import-callout.is-muted {

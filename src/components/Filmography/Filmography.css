@@ -83,7 +83,7 @@
 }
 
 .filmography-note--error {
-  color: var(--pink);
+  color: var(--danger);
 }
 
 .filmography-note--error p {

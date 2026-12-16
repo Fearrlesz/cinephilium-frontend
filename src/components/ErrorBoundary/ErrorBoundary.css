@@ -14,7 +14,7 @@
   font-size: 12px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 .error-boundary__title {

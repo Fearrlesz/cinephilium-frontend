@@ -618,7 +618,7 @@
   font-family: var(--sans);
   font-size: 11px;
   line-height: 1.45;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 /* ── Адаптив ──────────────────────────────────────────────── */

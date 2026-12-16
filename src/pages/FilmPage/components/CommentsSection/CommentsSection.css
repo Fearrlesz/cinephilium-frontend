@@ -126,7 +126,7 @@
   margin: 6px 0 0;
   font-family: var(--sans);
   font-size: 11.5px;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 .c-count {

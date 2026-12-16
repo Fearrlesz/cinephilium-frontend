@@ -176,7 +176,7 @@
   font-family: var(--serif);
   font-size: 34px;
   line-height: 1;
-  color: var(--pink);
+  color: var(--azure-bright);
 }
 
 .af-card__seal-label {
@@ -278,10 +278,10 @@
 
 .af-card[data-type="rating"] .af-card__kicker { color: var(--cyan); }
 .af-card[data-type="vibe"] .af-card__kicker { color: var(--azure-bright); }
-.af-card[data-type="review"] .af-card__kicker { color: var(--pink); }
+.af-card[data-type="review"] .af-card__kicker { color: var(--ink); }
 .af-card[data-type="comment"] .af-card__kicker { color: var(--ink-muted); }
 .af-card[data-type="film_add"] .af-card__kicker { color: var(--ink-muted); }
-.af-card[data-type="achievement"] .af-card__kicker { color: var(--pink); }
+.af-card[data-type="achievement"] .af-card__kicker { color: var(--azure-bright); }
 
 .af-card__title {
   display: -webkit-box;
@@ -380,12 +380,12 @@ a.af-card__film:hover {
 
 .af-card__flag {
   padding: 3px 6px;
-  border: 1px solid rgba(214, 138, 166, 0.4);
+  border: 1px solid var(--danger-line);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 .af-card__cta {

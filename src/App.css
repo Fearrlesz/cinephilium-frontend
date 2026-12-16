@@ -1,50 +1,7 @@
 /* ============================================================
    GLOBAL — тёмная кинематографическая база
    Палитра: бордо (void/canvas/surface) + azure/cyan.
-   Legacy-имена оставлены только как алиасы новых токенов:
-   старые страницы перекрашиваются, не ломая разметку.
    ============================================================ */
-
-:root {
-  /* Legacy-алиасы */
-  --bg-deep: var(--void);
-  --bg-glass: var(--surface);
-  --bg-glass-hover: var(--surface-2);
-
-  --text-primary: var(--ink);
-  --text-secondary: var(--ink-soft);
-  --text-muted: var(--ink-faint);
-
-  --gold: var(--azure);
-  --gold-bright: var(--azure-bright);
-  --gold-dim: var(--line);
-  --gold-glow: var(--azure-soft);
-
-  --neon-purple: var(--cyan);
-  --neon-cyan: var(--cyan-bright);
-  --neon-pink: var(--pink);
-  --neon-glow: var(--cyan-soft);
-  --cyan-glow: var(--cyan-soft);
-
-  --glass-border: var(--line);
-  --glass-border-hover: var(--line-strong);
-  --glass-blur: 14px;
-
-  --font-sans: var(--sans);
-  --font-mono: var(--mono);
-
-  --radius-xl: var(--r-lg);
-  --radius-lg: var(--r-md);
-  --radius-md: var(--r-sm);
-  --spacing-lg: 24px;
-  --spacing-md: 20px;
-  --spacing-sm: 16px;
-  --transition-smooth: var(--dur-slow) var(--ease);
-
-  --shadow-deep: 0 30px 80px rgba(0, 0, 0, 0.55);
-  --shadow-card-3d: 0 20px 60px rgba(0, 0, 0, 0.45);
-  --shadow-inset-3d: inset 0 1px 0 rgba(237, 232, 224, 0.04);
-}
 
 /* ============================================================
    LAYOUT
@@ -68,7 +25,7 @@
 .error {
   padding: 60px 20px;
   text-align: center;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 /* ============================================================

@@ -45,7 +45,7 @@
 }
 
 .rec-note-error {
-  border-left-color: var(--pink);
+  border-left-color: var(--danger);
   background: transparent;
   color: var(--ink-soft);
 }
@@ -247,11 +247,11 @@
 }
 
 .rec-figure--combined .rec-figure-value {
-  color: var(--pink);
+  color: var(--ink);
 }
 
 .rec-figure--combined .rec-figure-meter span {
-  background: var(--pink);
+  background: var(--azure-bright);
 }
 
 .rec-confidence {

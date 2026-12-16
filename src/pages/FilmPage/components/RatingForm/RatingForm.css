@@ -143,7 +143,7 @@
 
 .rf-sum.is-invalid,
 .rf-sum.is-invalid b {
-  color: var(--pink);
+  color: var(--danger);
 }
 
 .rf-link {
@@ -440,7 +440,7 @@
   margin: -2px 0 6px;
   font-size: 11px;
   line-height: 1.4;
-  color: var(--pink);
+  color: var(--danger);
 }
 
 /* ── вайб ───────────────────────────────────────────────── */
@@ -613,10 +613,10 @@
 /* ── общие ошибки формы ─────────────────────────────────── */
 .form-error {
   padding: 10px 12px;
-  border: 1px solid rgba(214, 138, 166, 0.35);
+  border: 1px solid var(--danger-line);
   border-radius: var(--r-sm);
-  background: rgba(214, 138, 166, 0.08);
-  color: var(--pink);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.45;
 }
