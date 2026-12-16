@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchProfileSummary } from '../../api/recommendations';
 import { queryKeys } from '../../api/queryKeys';
@@ -399,10 +399,23 @@ function BlindSpots() {
 
 function flexibilityLabel(value) {
   if (!Number.isFinite(value)) return '—';
-  if (value < 0.25) return 'догматик';
+  if (value < 0.25) return 'стабильный';
   if (value < 0.6) return 'гибкий';
-  return 'плюралист';
+  return 'переменчивый';
 }
+
+function flexibilityNote(value) {
+  if (!Number.isFinite(value)) return 'Пока мало данных, чтобы судить об устойчивости весов.';
+  if (value < 0.25) return 'Веса почти не меняются от фильма к фильму.';
+  if (value < 0.6) return 'Веса слегка меняются под конкретный фильм.';
+  return 'Веса сильно зависят от фильма.';
+}
+
+const TASTE_TABS = [
+  { id: 'overview', label: 'Обзор' },
+  { id: 'genres', label: 'Жанры и веса' },
+  { id: 'criteria', label: '15 критериев' }
+];
 
 /**
  * Весовая энтропия и гибкость: насколько схемы весов гуляют между фильмами и
@@ -441,9 +454,9 @@ function WeightEntropy({ data }) {
           />
         </div>
         <div className="taste-flex-scale">
-          <span>догматик</span>
+          <span>стабильный</span>
           <span>гибкий</span>
-          <span>плюралист</span>
+          <span>переменчивый</span>
         </div>
       </div>
 
@@ -497,6 +510,12 @@ function TasteMap({ enabled = true }) {
     retry: false
   });
 
+  // По умолчанию карта компактная: сначала главное, детали — по кнопке.
+  // Скрытие временное (в рамках страницы), чтобы быстро добраться до оценок.
+  const [hidden, setHidden] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
+
   const summary = summaryQuery.data;
 
   const criteriaByKey = useMemo(() => {
@@ -517,6 +536,17 @@ function TasteMap({ enabled = true }) {
 
   // Ошибку карты не показываем: профиль важнее, а карта — украшение.
   if (summaryQuery.isError) return null;
+
+  if (hidden) {
+    return (
+      <div className="taste-restore" role="region" aria-label="Карта вкуса скрыта">
+        <span className="taste-restore-text">Карта вкуса скрыта — оценки и вкладки ниже.</span>
+        <button type="button" className="taste-btn" onClick={() => setHidden(false)}>
+          Показать карту
+        </button>
+      </div>
+    );
+  }
 
   if (summaryQuery.isPending) {
     return (
@@ -572,6 +602,81 @@ function TasteMap({ enabled = true }) {
   const maxGenre = Math.max(...genres.map((entry) => entry.count), 1);
   const maxPerson = Math.max(...people.map((entry) => entry.count), 1);
   const maxDecade = Math.max(...decades.map((entry) => entry.count), 1);
+
+  // «Главное»: четыре факта простым языком, чтобы карту можно было понять
+  // без графиков. Детали остаются под кнопкой «Подробная карта».
+  const blockWeights = new Map();
+  for (const entry of summary.weightProfile?.declared || []) {
+    if (Number.isFinite(entry.weight)) blockWeights.set(entry.key, entry.weight);
+  }
+  for (const entry of summary.blocks || []) {
+    if (!blockWeights.has(entry.key) && Number.isFinite(entry.weight)) {
+      blockWeights.set(entry.key, entry.weight);
+    }
+  }
+  const topBlock = CRITERIA_CONFIG
+    .map((block, index) => ({
+      name: BLOCK_NAMES[index] || block.name,
+      weight: blockWeights.get(block.key)
+    }))
+    .filter((block) => Number.isFinite(block.weight))
+    .sort((a, b) => b.weight - a.weight)[0];
+
+  const facts = [];
+  if (topBlock) {
+    facts.push({
+      key: 'priority',
+      label: 'главный приоритет',
+      value: `${Math.round(topBlock.weight)}%`,
+      note: `${topBlock.name} — самый весомый блок в вашей формуле оценки.`
+    });
+  }
+  if (Number.isFinite(summary.vibeTechGap)) {
+    const gap = summary.vibeTechGap;
+    facts.push({
+      key: 'vibe-tech',
+      label: 'вайб против техники',
+      value: formatDelta(gap),
+      note: gap > 0.05
+        ? 'Первое впечатление обычно теплее строгой оценки по критериям.'
+        : gap < -0.05
+          ? 'Критерии для вас важнее первого впечатления.'
+          : 'Вайб и техника почти совпадают.'
+    });
+  }
+  const flexibility = summary.weightEntropy?.flexibility;
+  if (Number.isFinite(flexibility)) {
+    facts.push({
+      key: 'flexibility',
+      label: 'гибкость вкуса',
+      value: flexibilityLabel(flexibility),
+      note: flexibilityNote(flexibility),
+      isWord: true
+    });
+  }
+  if (genres[0]) {
+    facts.push({
+      key: 'top-genre',
+      label: 'чаще всего оцениваете',
+      value: genres[0].genre,
+      note: `${genres[0].count} из ${count} оценок — этот жанр встречается чаще других.`,
+      isWord: true
+    });
+  }
+
+  const handleTabKeyDown = (event) => {
+    const keys = { ArrowRight: 1, ArrowLeft: -1 };
+    if (!(event.key in keys) && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const currentIndex = TASTE_TABS.findIndex((item) => item.id === activeTab);
+    let nextIndex = currentIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = TASTE_TABS.length - 1;
+    else nextIndex = (currentIndex + keys[event.key] + TASTE_TABS.length) % TASTE_TABS.length;
+    setActiveTab(TASTE_TABS[nextIndex].id);
+    const buttons = event.currentTarget.parentElement.querySelectorAll('[role="tab"]');
+    buttons[nextIndex]?.focus();
+  };
 
   const metrics = [];
   if (Number.isFinite(summary.vibeTechGap)) {
@@ -637,206 +742,290 @@ function TasteMap({ enabled = true }) {
   return (
     <section className="taste-block" aria-label="Карта вкуса">
       <div className="taste-head">
-        <h2 className="taste-title">Карта вкуса</h2>
-        <span className="taste-sub">
-          {summary.ratingsCount} {summary.ratingsCount === 1 ? 'оценка' : 'оценок'}
-          {Number.isFinite(summary.averageScore) ? ` · средний балл ${summary.averageScore.toFixed(1)}` : ''}
-        </span>
+        <div className="taste-head-main">
+          <h2 className="taste-title">Карта вкуса</h2>
+          <span className="taste-sub">
+            {summary.ratingsCount} {summary.ratingsCount === 1 ? 'оценка' : 'оценок'}
+            {Number.isFinite(summary.averageScore) ? ` · средний балл ${summary.averageScore.toFixed(1)}` : ''}
+          </span>
+        </div>
+        <div className="taste-head-actions">
+          <button
+            type="button"
+            className="taste-btn taste-btn--primary"
+            aria-expanded={expanded}
+            aria-controls="taste-details"
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? 'Свернуть карту' : 'Подробная карта'}
+          </button>
+          <button
+            type="button"
+            className="taste-btn"
+            onClick={() => setHidden(true)}
+            title="Скрыть карту и перейти к оценкам"
+          >
+            Скрыть
+          </button>
+        </div>
       </div>
 
       <p className="taste-intro">
-        Карта показывает, как устроен ваш вкус: что вы цените в кино, где мягче или строже
-        и насколько ваши веса устойчивы от фильма к фильму.
+        Это портрет вашего вкуса по вашим оценкам: что вы цените в кино, где строже или мягче
+        и насколько устойчивы ваши требования. Сначала — главное, детали — по кнопке
+        «Подробная карта».
       </p>
 
-      <details className="taste-guide">
-        <summary>Как читать карту</summary>
-        <ul>
-          <li><strong>Техника и вайб</strong> — каждый фильм точкой: чем правее, тем выше техническая оценка, чем выше, тем сильнее вайб.</li>
-          <li><strong>Жанровая матрица</strong> — как внутри жанра перевешивают блоки критериев относительно пресета.</li>
-          <li><strong>Заявляю ↔ делаю</strong> — ваши веса из оценок против весов, с которыми реально считает рекомендации Кадрик.</li>
-          <li><strong>Слепые зоны</strong> — то, что шкала принципиально не штрафует.</li>
-          <li><strong>Гибкость и 15 критериев</strong> — насколько веса меняются от фильма к фильму и ваши средние по каждому критерию.</li>
-        </ul>
-      </details>
-
-      <TechVibeQuadrant data={summary.techVibe} threshold={threshold} />
-      <GenreWeightMatrix matrix={summary.genreWeightMatrix} />
-
-      {summary.weightProfile ? (
-        <WeightComparison profile={summary.weightProfile} />
-      ) : summary.weightsCount > 0 && (
-        <div className="taste-weights-section">
-          <div className="taste-section-head">
-            <h3 className="taste-column-title">Ваши веса блоков</h3>
-            <span className="taste-section-note">так устроена ваша формула оценки</span>
-          </div>
-          <ul className="taste-weights">
-            {CRITERIA_CONFIG.map((block, index) => {
-              const data = blockByKey.get(block.key);
-              if (!Number.isFinite(data?.weight)) return null;
-              const colors = BLOCK_COLORS[block.key];
-              return (
-                <li key={block.key} className="taste-weight-row">
-                  <span className="taste-weight-label">{BLOCK_NAMES[index] || block.name}</span>
-                  <span className="taste-weight-track">
-                    <span style={{ width: `${Math.round(data.weight)}%`, background: colors?.solid }} />
-                  </span>
-                  <span className="taste-weight-value">{Math.round(data.weight)}%</span>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+      {facts.length > 0 && (
+        <dl className="taste-facts">
+          {facts.map((fact) => (
+            <div key={fact.key} className="taste-fact">
+              <dt>{fact.label}</dt>
+              <dd>
+                <span className={`taste-fact-value${fact.isWord ? ' taste-fact-value--word' : ''}`}>
+                  {fact.value}
+                </span>
+                <span className="taste-fact-note">{fact.note}</span>
+              </dd>
+            </div>
+          ))}
+        </dl>
       )}
 
-      <BlindSpots />
-      <WeightEntropy data={summary.weightEntropy} />
+      <div id="taste-details" className="taste-details" hidden={!expanded}>
+        <details className="taste-guide">
+          <summary>Как читать карту</summary>
+          <ul>
+            <li><strong>Техника и вайб</strong> — каждый фильм точкой: чем правее, тем выше техническая оценка, чем выше, тем сильнее вайб.</li>
+            <li><strong>Жанровая матрица</strong> — как внутри жанра перевешивают блоки критериев относительно пресета.</li>
+            <li><strong>Заявляю ↔ делаю</strong> — ваши веса из оценок против весов, с которыми реально считает рекомендации Кадрик.</li>
+            <li><strong>Слепые зоны</strong> — то, что шкала принципиально не штрафует.</li>
+            <li><strong>Гибкость и 15 критериев</strong> — насколько веса меняются от фильма к фильму и ваши средние по каждому критерию.</li>
+          </ul>
+        </details>
 
-      <div className="taste-criteria-section">
-        <div className="taste-section-head">
-          <h3 className="taste-column-title">15 критериев</h3>
-          {criteriaRatings > 0 && (
-            <span className="taste-section-note">
-              по {criteriaRatings} {criteriaRatings === 1 ? 'полной оценке' : 'полным оценкам'}
-            </span>
-          )}
+        <div className="taste-tabs" role="tablist" aria-label="Разделы карты вкуса">
+          {TASTE_TABS.map((item) => (
+            <button
+              key={item.id}
+              id={`taste-tab-${item.id}`}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === item.id}
+              aria-controls={`taste-panel-${item.id}`}
+              tabIndex={activeTab === item.id ? 0 : -1}
+              className={`taste-tab${activeTab === item.id ? ' is-active' : ''}`}
+              onClick={() => setActiveTab(item.id)}
+              onKeyDown={handleTabKeyDown}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
 
-        {criteriaRatings === 0 ? (
-          <p className="taste-empty">
-            Полных оценок пока нет. Оцените фильм по 15 критериям — и здесь появится
-            профиль ваших требований: что вы прощаете, а что не готовы прощать.
-          </p>
-        ) : (
-          <div className="taste-criteria">
-            {CRITERIA_CONFIG.map((block, index) => {
-              const data = blockByKey.get(block.key);
-              const colors = BLOCK_COLORS[block.key];
-              return (
-                <div key={block.key} className="taste-crit-block">
-                  <div className="taste-crit-head">
-                    <span className="taste-crit-title">
-                      <span className="taste-crit-dot" style={{ background: colors?.solid }} aria-hidden="true" />
-                      {BLOCK_NAMES[index] || block.name}
-                    </span>
-                    <span className="taste-crit-block-value">
-                      {Number.isFinite(data?.average) ? formatScore(data.average) : '—'}
-                      {Number.isFinite(data?.weight) && (
-                        <span className="taste-crit-weight">{Math.round(data.weight)}%</span>
-                      )}
-                    </span>
-                  </div>
-                  <ul className="taste-bars taste-bars-criteria">
-                    {block.criteria.map((criterion) => {
-                      const entry = criteriaByKey.get(criterion.key);
-                      const value = Number.isFinite(entry?.average) ? entry.average : null;
-                      return (
-                        <li key={criterion.key} className="taste-bar-row taste-bar-row-criterion">
-                          <span className="taste-bar-label" title={criterion.name}>{criterion.name}</span>
-                          <span className="taste-bar-track">
-                            <span
-                              style={{
-                                width: `${value != null ? Math.round(value * 10) : 0}%`,
-                                background: colors?.solid
-                              }}
-                            />
-                          </span>
-                          <span className="taste-bar-value">{value != null ? formatScore(value) : '—'}</span>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+        <div
+          role="tabpanel"
+          id="taste-panel-overview"
+          aria-labelledby="taste-tab-overview"
+          hidden={activeTab !== 'overview'}
+          className="taste-tabpanel"
+        >
+          <TechVibeQuadrant data={summary.techVibe} threshold={threshold} />
+          <WeightEntropy data={summary.weightEntropy} />
 
-      {metrics.length > 0 && (
-        <div className="taste-metrics-section">
-          <div className="taste-section-head">
-            <h3 className="taste-column-title">Только в Cinephilium</h3>
-            <span className="taste-section-note">то, чего не видно по среднему баллу</span>
-          </div>
-          <dl className="taste-metrics">
-            {metrics.map((metric) => (
-              <div key={metric.key} className="taste-metric">
-                <dt>{metric.label}</dt>
-                <dd>{metric.value}</dd>
-                <span className="taste-metric-note">{metric.note}</span>
+          {metrics.length > 0 && (
+            <div className="taste-metrics-section">
+              <div className="taste-section-head">
+                <h3 className="taste-column-title">Только в Cinephilium</h3>
+                <span className="taste-section-note">то, чего не видно по среднему баллу</span>
               </div>
-            ))}
-          </dl>
-        </div>
-      )}
+              <dl className="taste-metrics">
+                {metrics.map((metric) => (
+                  <div key={metric.key} className="taste-metric">
+                    <dt>{metric.label}</dt>
+                    <dd>{metric.value}</dd>
+                    <span className="taste-metric-note">{metric.note}</span>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
 
-      <div className="taste-columns">
-        <div className="taste-column">
-          <h3 className="taste-column-title">Жанры</h3>
-          <ul className="taste-bars">
-            {genres.map((entry) => (
-              <li key={`genre-${entry.genre}`} className="taste-bar-row">
-                <span className="taste-bar-label">{entry.genre}</span>
-                <span className="taste-bar-track">
-                  <span style={{ width: `${Math.round((entry.count / maxGenre) * 100)}%` }} />
-                </span>
-                <span className="taste-bar-value">{entry.count}</span>
-              </li>
-            ))}
-          </ul>
+          <BlindSpots />
         </div>
 
-        <div className="taste-column">
-          <h3 className="taste-column-title">Люди</h3>
-          <ul className="taste-bars">
-            {people.map((entry) => (
-              <li key={`person-${entry.name}`} className="taste-bar-row">
-                <span className="taste-bar-label">
-                  {entry.name}
-                  <span className="taste-bar-role">{ROLE_WORDS[entry.role] || entry.role}</span>
-                </span>
-                <span className="taste-bar-track">
-                  <span style={{ width: `${Math.round((entry.count / maxPerson) * 100)}%` }} />
-                </span>
-                <span className="taste-bar-value">{entry.count}</span>
-              </li>
-            ))}
-          </ul>
+        <div
+          role="tabpanel"
+          id="taste-panel-genres"
+          aria-labelledby="taste-tab-genres"
+          hidden={activeTab !== 'genres'}
+          className="taste-tabpanel"
+        >
+          <GenreWeightMatrix matrix={summary.genreWeightMatrix} />
+
+          {summary.weightProfile ? (
+            <WeightComparison profile={summary.weightProfile} />
+          ) : summary.weightsCount > 0 && (
+            <div className="taste-weights-section">
+              <div className="taste-section-head">
+                <h3 className="taste-column-title">Ваши веса блоков</h3>
+                <span className="taste-section-note">так устроена ваша формула оценки</span>
+              </div>
+              <ul className="taste-weights">
+                {CRITERIA_CONFIG.map((block, index) => {
+                  const data = blockByKey.get(block.key);
+                  if (!Number.isFinite(data?.weight)) return null;
+                  const colors = BLOCK_COLORS[block.key];
+                  return (
+                    <li key={block.key} className="taste-weight-row">
+                      <span className="taste-weight-label">{BLOCK_NAMES[index] || block.name}</span>
+                      <span className="taste-weight-track">
+                        <span style={{ width: `${Math.round(data.weight)}%`, background: colors?.solid }} />
+                      </span>
+                      <span className="taste-weight-value">{Math.round(data.weight)}%</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          <div className="taste-columns">
+            <div className="taste-column">
+              <h3 className="taste-column-title">Жанры</h3>
+              <ul className="taste-bars">
+                {genres.map((entry) => (
+                  <li key={`genre-${entry.genre}`} className="taste-bar-row">
+                    <span className="taste-bar-label">{entry.genre}</span>
+                    <span className="taste-bar-track">
+                      <span style={{ width: `${Math.round((entry.count / maxGenre) * 100)}%` }} />
+                    </span>
+                    <span className="taste-bar-value">{entry.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="taste-column">
+              <h3 className="taste-column-title">Люди</h3>
+              <ul className="taste-bars">
+                {people.map((entry) => (
+                  <li key={`person-${entry.name}`} className="taste-bar-row">
+                    <span className="taste-bar-label">
+                      {entry.name}
+                      <span className="taste-bar-role">{ROLE_WORDS[entry.role] || entry.role}</span>
+                    </span>
+                    <span className="taste-bar-track">
+                      <span style={{ width: `${Math.round((entry.count / maxPerson) * 100)}%` }} />
+                    </span>
+                    <span className="taste-bar-value">{entry.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="taste-column">
+              <h3 className="taste-column-title">Десятилетия</h3>
+              <ul className="taste-bars">
+                {decades.map((entry) => (
+                  <li key={`decade-${entry.decade}`} className="taste-bar-row">
+                    <span className="taste-bar-label">{entry.label}</span>
+                    <span className="taste-bar-track">
+                      <span style={{ width: `${Math.round((entry.count / maxDecade) * 100)}%` }} />
+                    </span>
+                    <span className="taste-bar-value">{entry.count}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {(summary.generousGenre || summary.strictGenre || summary.genrePresets?.length > 0) && (
+            <p className="taste-footnote">
+              {summary.generousGenre && (
+                <>Щедрее всего — <strong>{summary.generousGenre.genre}</strong>{' '}
+                (средняя {summary.generousGenre.averageVibe?.toFixed(1)}).</>
+              )}{' '}
+              {summary.strictGenre && (
+                <>Строже всего — <strong>{summary.strictGenre.genre}</strong>{' '}
+                (средняя {summary.strictGenre.averageVibe?.toFixed(1)}).</>
+              )}{' '}
+              {summary.genrePresets?.length > 0 && (
+                <> Чаще всего оцениваете в пресете «{plotLabel(summary.genrePresets[0].preset)}».</>
+              )}
+            </p>
+          )}
         </div>
 
-        <div className="taste-column">
-          <h3 className="taste-column-title">Десятилетия</h3>
-          <ul className="taste-bars">
-            {decades.map((entry) => (
-              <li key={`decade-${entry.decade}`} className="taste-bar-row">
-                <span className="taste-bar-label">{entry.label}</span>
-                <span className="taste-bar-track">
-                  <span style={{ width: `${Math.round((entry.count / maxDecade) * 100)}%` }} />
+        <div
+          role="tabpanel"
+          id="taste-panel-criteria"
+          aria-labelledby="taste-tab-criteria"
+          hidden={activeTab !== 'criteria'}
+          className="taste-tabpanel"
+        >
+          <div className="taste-criteria-section">
+            <div className="taste-section-head">
+              <h3 className="taste-column-title">15 критериев</h3>
+              {criteriaRatings > 0 && (
+                <span className="taste-section-note">
+                  по {criteriaRatings} {criteriaRatings === 1 ? 'полной оценке' : 'полным оценкам'}
                 </span>
-                <span className="taste-bar-value">{entry.count}</span>
-              </li>
-            ))}
-          </ul>
+              )}
+            </div>
+
+            {criteriaRatings === 0 ? (
+              <p className="taste-empty">
+                Полных оценок пока нет. Оцените фильм по 15 критериям — и здесь появится
+                профиль ваших требований: что вы прощаете, а что не готовы прощать.
+              </p>
+            ) : (
+              <div className="taste-criteria">
+                {CRITERIA_CONFIG.map((block, index) => {
+                  const data = blockByKey.get(block.key);
+                  const colors = BLOCK_COLORS[block.key];
+                  return (
+                    <div key={block.key} className="taste-crit-block">
+                      <div className="taste-crit-head">
+                        <span className="taste-crit-title">
+                          <span className="taste-crit-dot" style={{ background: colors?.solid }} aria-hidden="true" />
+                          {BLOCK_NAMES[index] || block.name}
+                        </span>
+                        <span className="taste-crit-block-value">
+                          {Number.isFinite(data?.average) ? formatScore(data.average) : '—'}
+                          {Number.isFinite(data?.weight) && (
+                            <span className="taste-crit-weight">{Math.round(data.weight)}%</span>
+                          )}
+                        </span>
+                      </div>
+                      <ul className="taste-bars taste-bars-criteria">
+                        {block.criteria.map((criterion) => {
+                          const entry = criteriaByKey.get(criterion.key);
+                          const value = Number.isFinite(entry?.average) ? entry.average : null;
+                          return (
+                            <li key={criterion.key} className="taste-bar-row taste-bar-row-criterion">
+                              <span className="taste-bar-label" title={criterion.name}>{criterion.name}</span>
+                              <span className="taste-bar-track">
+                                <span
+                                  style={{
+                                    width: `${value != null ? Math.round(value * 10) : 0}%`,
+                                    background: colors?.solid
+                                  }}
+                                />
+                              </span>
+                              <span className="taste-bar-value">{value != null ? formatScore(value) : '—'}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
-
-      {(summary.generousGenre || summary.strictGenre || summary.genrePresets?.length > 0) && (
-        <p className="taste-footnote">
-          {summary.generousGenre && (
-            <>Щедрее всего — <strong>{summary.generousGenre.genre}</strong>{' '}
-            (средняя {summary.generousGenre.averageVibe?.toFixed(1)}).</>
-          )}{' '}
-          {summary.strictGenre && (
-            <>Строже всего — <strong>{summary.strictGenre.genre}</strong>{' '}
-            (средняя {summary.strictGenre.averageVibe?.toFixed(1)}).</>
-          )}{' '}
-          {summary.genrePresets?.length > 0 && (
-            <> Чаще всего оцениваете в пресете «{plotLabel(summary.genrePresets[0].preset)}».</>
-          )}
-        </p>
-      )}
     </section>
   );
 }

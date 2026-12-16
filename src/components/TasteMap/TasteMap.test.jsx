@@ -125,7 +125,7 @@ test('без полных оценок карта честно просит оц
   });
 
   expect(html).toContain('Полных оценок пока нет');
-  expect(html).not.toContain('Заявляю ↔ делаю');
+  expect(html).not.toContain('ваши веса против тех, с которыми считает Кадрик');
   expect(html).not.toContain('сильнейший критерий');
 });
 
@@ -207,7 +207,7 @@ test('рисует T/M-квадрант, жанровую матрицу, сле
   // renderToString вставляет комментарии между текстовыми узлами — склеиваем.
   const plain = html.replace(/<!-- -->/g, '');
 
-  expect(plain).toContain('T/M-квадрант');
+  expect(plain).toContain('Техника и вайб');
   expect(plain).toContain('Титан');
   expect(plain).toContain('+1 к вайбу = +3.0');
   expect(plain).toContain('вайб перекрывает технику в 50% полных оценок');
@@ -222,18 +222,39 @@ test('рисует T/M-квадрант, жанровую матрицу, сле
   expect(plain).toContain('25%');
   expect(plain).toContain('Последняя полная оценка сдвинула canonical на 7.7 п.п.');
 
-  // Порядок первого экрана: что я хвалю → где перекашиваю важность →
-  // насколько честен с собой → что не наказываю → насколько догматик.
+  // Разделы сгруппированы по вкладкам: обзор → жанры и веса → критерии.
   const order = [
-    'T/M-квадрант',
-    'Жанровая матрица',
-    'Заявляю ↔ делаю',
-    'Слепые зоны',
-    'Гибкость вкуса',
-    '15 критериев'
-  ].map((marker) => html.indexOf(marker));
+    'Техника и вайб</h3>',
+    'Гибкость вкуса</h3>',
+    'Слепые зоны</h3>',
+    'Жанровая матрица</h3>',
+    'Заявляю ↔ делаю</h3>',
+    '15 критериев</h3>'
+  ].map((marker) => plain.indexOf(marker));
   expect(order.every((position) => position >= 0)).toBe(true);
   expect(order).toEqual([...order].sort((a, b) => a - b));
+});
+
+test('по умолчанию карта компактная: главное видно сразу, детали скрыты', () => {
+  const html = renderTasteMap({
+    ...summary,
+    techVibe: {
+      points: [{ filmId: 'f1', title: 'Титан', genre: 'драма', vibe: 8, tech: 70, recency: 1 }],
+      count: 1,
+      truncated: false,
+      vibeLever: { perVibePoint: 3 }
+    },
+    weightEntropy: { flexibility: 0.5 }
+  });
+
+  expect(html).toContain('Подробная карта');
+  expect(html).toContain('Скрыть');
+  expect(html).toContain('taste-facts');
+  expect(html).toContain('главный приоритет');
+  expect(html).toContain('Сценарий — самый весомый блок');
+  expect(html).toContain('taste-details" hidden=""');
+  expect(html).toContain('taste-tab-overview');
+  expect(html).toContain('role="tabpanel"');
 });
 
 test('заглушка canonical подписана честно, а не как ваш вкус', () => {
