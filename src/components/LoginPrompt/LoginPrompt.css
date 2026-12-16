@@ -12,15 +12,16 @@
   width: 52px;
   height: 52px;
   margin: 0 auto 18px;
-  border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif, serif);
+  border: 1px solid var(--azure-line);
+  border-radius: 50%;
+  background: var(--azure-soft);
+  color: var(--azure-bright);
+  font-family: var(--serif);
   font-size: 26px;
-  color: var(--gold);
-  border: 1px solid rgba(201, 168, 106, 0.35);
-  box-shadow: 0 0 40px rgba(201, 168, 106, 0.08);
+  line-height: 1;
 }
 
 .login-prompt .login-prompt-actions {
@@ -32,28 +33,29 @@
 
 .login-prompt .login-prompt-actions .btn-modal {
   width: 100%;
+  min-height: 44px;
   padding: 12px 20px;
 }
 
 .login-prompt .btn-modal.btn-secondary {
   background: transparent;
-  color: var(--text-secondary);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: var(--ink-soft);
+  border: 1px solid var(--line-strong);
 }
 
 .login-prompt .btn-modal.btn-secondary:hover {
-  color: var(--text-primary);
-  border-color: rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+  border-color: var(--line-strong);
 }
 
 .login-prompt .login-prompt-note {
   margin: 18px 0 0;
+  color: var(--ink-muted);
   font-size: 12px;
-  color: var(--text-muted);
 }
 
 .login-prompt .login-prompt-note a {
-  color: var(--gold);
+  color: var(--azure-bright);
   text-decoration: none;
 }
 

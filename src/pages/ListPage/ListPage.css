@@ -19,7 +19,7 @@
     radial-gradient(45% 62% at 22% 26%, rgba(95, 201, 212, 0.24), transparent 70%),
     radial-gradient(50% 70% at 78% 22%, rgba(214, 138, 166, 0.2), transparent 72%),
     radial-gradient(90% 90% at 50% 118%, rgba(91, 155, 213, 0.26), transparent 70%),
-    linear-gradient(180deg, #1b1219 0%, #0d090c 72%);
+    linear-gradient(180deg, var(--canvas) 0%, var(--void) 72%);
   background-size: cover;
   background-position: center 24%;
   background-repeat: no-repeat;
@@ -62,7 +62,7 @@
     180deg,
     rgba(10, 7, 9, 0.28) 0,
     rgba(10, 7, 9, 0.62) 58%,
-    #0a0709 100%
+    var(--void) 100%
   );
 }
 
@@ -232,7 +232,7 @@
 }
 
 .list-btn--danger:hover:not(:disabled) {
-  border-color: #b86a6a;
+  border-color: var(--danger);
   color: var(--danger);
 }
 
@@ -241,7 +241,7 @@
 }
 
 .list-mini-btn--danger:hover:not(:disabled) {
-  border-color: #b86a6a;
+  border-color: var(--danger);
   color: var(--danger);
 }
 
@@ -454,8 +454,6 @@
   letter-spacing: 0.06em;
   line-height: 1.4;
   text-align: center;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
 }
 
 .list-tile-title {
@@ -511,8 +509,6 @@
   line-height: 1;
   cursor: pointer;
   opacity: 0;
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
   transition:
     opacity var(--dur-fast) var(--ease),
     color var(--dur-fast) var(--ease),
@@ -522,6 +518,12 @@
 .list-tile:hover .list-tile-remove,
 .list-tile-remove:focus-visible {
   opacity: 1;
+}
+
+@media (hover: none) {
+  .list-tile-remove {
+    opacity: 1;
+  }
 }
 
 .list-tile-remove:hover:not(:disabled) {

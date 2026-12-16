@@ -292,7 +292,7 @@
   inset: 0 auto 0 0;
   width: 0;
   border-radius: 4px;
-  background: linear-gradient(90deg, #6b4a5a 0, #5b9bd5 40%, #5fc9d4 70%, #7dd9e3 100%);
+  background: linear-gradient(90deg, var(--highlight) 0, var(--azure) 45%, var(--cyan) 75%, var(--cyan-bright) 100%);
   opacity: 0.32;
   transition: opacity 0.2s var(--ease), width 0.06s linear;
 }
@@ -369,7 +369,7 @@
 .vibe-segment.is-selected {
   border-color: var(--azure);
   background: rgba(91, 155, 213, 0.22);
-  color: #fff;
+  color: var(--ink);
 }
 
 .vibe-segment:disabled {
@@ -408,7 +408,7 @@
 .rp-save:hover:not(:disabled) {
   border-color: var(--azure);
   background: rgba(91, 155, 213, 0.18);
-  color: #fff;
+  color: var(--ink);
 }
 
 .rp-save:disabled {
@@ -512,7 +512,7 @@
 .rp-cta:hover:not(:disabled) {
   border-color: var(--azure);
   background: rgba(91, 155, 213, 0.18);
-  color: #fff;
+  color: var(--ink);
 }
 
 .rp-cta--accent {

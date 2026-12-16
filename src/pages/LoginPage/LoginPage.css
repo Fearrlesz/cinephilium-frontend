@@ -1,5 +1,5 @@
 /* ============================================================
-   АВТОРИЗАЦИЯ — золото
+   АВТОРИЗАЦИЯ — плоская карточка на токенах
    ============================================================ */
 .auth-container {
   display: flex;
@@ -9,14 +9,14 @@
 }
 
 .auth-box {
-  background: var(--surface);
-  padding: 36px 40px;
-  border-radius: var(--r-lg);
-  max-width: 400px;
-  width: 100%;
-  border: 1px solid var(--line);
   position: relative;
+  width: 100%;
+  max-width: 400px;
   overflow: hidden;
+  padding: 36px 40px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
 }
 
 .auth-box::before {
@@ -30,85 +30,99 @@
 }
 
 .auth-box h1 {
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 24px;
+  margin: 0 0 24px;
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.05;
   text-align: center;
-  color: var(--text-primary);
-  margin-bottom: 24px;
 }
 
 .auth-box input {
   width: 100%;
-  padding: 10px 16px;
+  padding: 11px 14px;
   margin-bottom: 14px;
-  border-radius: 40px;
-  border: 1px solid var(--glass-border);
-  background: rgba(255, 255, 255, 0.03);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--sans);
   font-size: 14px;
-  transition: all 0.3s;
+  transition: border-color var(--dur-fast) var(--ease);
 }
+
+.auth-box input::placeholder {
+  color: var(--ink-faint);
+}
+
 .auth-box input:focus {
-  border-color: var(--gold);
-  box-shadow: 0 0 30px rgba(91, 155, 213, 0.03);
+  border-color: var(--azure);
+  background: var(--surface-2);
 }
 
 .auth-box button {
   width: 100%;
+  min-height: 44px;
   padding: 12px;
-  border-radius: 40px;
-  border: 1px solid rgba(91, 155, 213, 0.15);
-  background: linear-gradient(135deg, rgba(91, 155, 213, 0.12), rgba(95, 201, 212, 0.06));
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-weight: 600;
+  border: 1px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  background: var(--azure-soft);
+  color: var(--azure-bright);
+  font-family: var(--sans);
   font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
-  transition: all 0.3s;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
-.auth-box button:hover {
-  border-color: var(--gold);
-  background: linear-gradient(135deg, rgba(91, 155, 213, 0.18), rgba(95, 201, 212, 0.08));
-  box-shadow: 0 4px 20px rgba(91, 155, 213, 0.04);
+
+.auth-box button:hover:not(:disabled) {
+  border-color: var(--azure);
+  background: rgba(91, 155, 213, 0.16);
+  color: var(--ink);
 }
+
 .auth-box button:disabled {
-  opacity: 0.4;
+  opacity: 0.42;
   cursor: not-allowed;
 }
 
 .toggle-auth {
-  text-align: center;
   margin-top: 16px;
-  color: var(--text-secondary);
-  cursor: pointer;
+  color: var(--ink-muted);
   font-size: 14px;
-  transition: all 0.3s;
+  text-align: center;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
 }
+
 .toggle-auth:hover {
-  color: var(--gold-bright);
+  color: var(--azure-bright);
 }
 
 .error-msg {
-  background: rgba(214, 138, 166, 0.06);
-  color: var(--neon-pink);
-  padding: 8px 14px;
-  border-radius: 10px;
   margin-bottom: 14px;
-  text-align: center;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 14px;
+  text-align: center;
 }
 
 .success-msg {
-  background: rgba(91, 155, 213, 0.06);
-  color: var(--gold-bright);
-  padding: 8px 14px;
-  border-radius: 10px;
   margin-bottom: 14px;
-  text-align: center;
+  padding: 8px 14px;
+  border: 1px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  background: var(--azure-soft);
+  color: var(--azure-bright);
   font-size: 14px;
-  border: 1px solid rgba(91, 155, 213, 0.08);
+  text-align: center;
 }
 
 /* ============================================================
@@ -123,26 +137,26 @@
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 8px;
+  color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.45;
-  color: var(--text-secondary);
-  cursor: pointer;
   text-align: left;
+  cursor: pointer;
 }
 
 /* перебиваем общий .auth-box input */
 .consent-check input[type='checkbox'] {
+  flex: 0 0 auto;
   width: 16px;
   height: 16px;
   margin: 2px 0 0;
-  flex: 0 0 auto;
   padding: 0;
-  accent-color: var(--gold);
+  accent-color: var(--azure);
   cursor: pointer;
 }
 
 .consent-check a {
-  color: var(--gold-bright);
+  color: var(--azure-bright);
   text-decoration: underline;
 }
 
@@ -151,18 +165,18 @@
    ============================================================ */
 .auth-hint {
   margin: 0 0 14px;
+  color: var(--ink-soft);
   font-size: 12px;
   line-height: 1.5;
-  color: var(--text-secondary);
   text-align: left;
 }
 
 .auth-steps {
   margin: 0 0 16px;
   padding-left: 20px;
+  color: var(--ink-soft);
   font-size: 13px;
   line-height: 1.6;
-  color: var(--text-secondary);
   text-align: left;
 }
 
@@ -175,10 +189,10 @@
    ============================================================ */
 .auth-admin-inline {
   margin: -2px 0 14px;
+  color: var(--ink-muted);
   font-family: var(--sans);
   font-size: 12px;
   line-height: 1.5;
-  color: var(--ink-muted);
   text-align: left;
 }
 
@@ -195,10 +209,10 @@
   border: 1px solid var(--azure-line);
   border-radius: var(--r-sm);
   background: var(--azure-soft);
+  color: var(--ink-soft);
   font-family: var(--sans);
   font-size: 13px;
   line-height: 1.55;
-  color: var(--ink-soft);
   text-align: left;
 }
 
@@ -219,9 +233,11 @@
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
   text-decoration: none;
-  transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+  text-transform: uppercase;
+  transition:
+    background var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease);
 }
 
 .auth-admin-cta:hover {
@@ -232,8 +248,18 @@
 /* ============================================================
    АДАПТИВ
    ============================================================ */
-@media (max-width: 768px) {
+@media (max-width: 620px) {
   .auth-box {
-    padding: 24px 20px;
+    padding: 26px 20px;
+  }
+
+  .auth-box h1 {
+    font-size: 30px;
+  }
+}
+
+@media (pointer: coarse) {
+  .auth-admin-cta {
+    min-height: 44px;
   }
 }

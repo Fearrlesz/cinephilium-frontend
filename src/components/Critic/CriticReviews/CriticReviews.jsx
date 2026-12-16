@@ -40,7 +40,11 @@ export default function CriticReviews({ reviews, posters = {} }) {
                   </Link>
 
                   <button
+                    type="button"
+                    id={`critic-review-toggle-${rev.id}`}
                     className="critic-reviews__headline-btn"
+                    aria-expanded={open}
+                    aria-controls={`critic-review-text-${rev.id}`}
                     onClick={() => setOpenId(open ? null : rev.id)}
                   >
                     <div className="critic-reviews__headline">
@@ -52,7 +56,12 @@ export default function CriticReviews({ reviews, posters = {} }) {
                 </div>
 
                 {open && (
-                  <div className="critic-reviews__text">
+                  <div
+                    className="critic-reviews__text"
+                    id={`critic-review-text-${rev.id}`}
+                    role="region"
+                    aria-labelledby={`critic-review-toggle-${rev.id}`}
+                  >
                     {rev.text.split('\n\n').map((p, i) => (
                       <p key={i}>{p}</p>
                     ))}
