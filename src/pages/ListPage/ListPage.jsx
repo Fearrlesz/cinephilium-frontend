@@ -67,6 +67,18 @@ function ListPage() {
 
   const list = listQuery.data;
 
+  // Все хуки должны вызываться до ранних return'ов: иначе при переходе
+  // «загрузка → данные» React падает с «Rendered more hooks than during the
+  // previous render», и только что открытый список не отображается.
+  const items = useMemo(
+    () => (Array.isArray(list?.items) ? list.items : []),
+    [list]
+  );
+  const existingFilmIds = useMemo(
+    () => items.map(itemFilmId).filter(Boolean),
+    [items]
+  );
+
   const refreshList = useCallback(async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: queryKeys.list(id) }),
@@ -272,11 +284,6 @@ function ListPage() {
     );
   }
 
-  const items = Array.isArray(list.items) ? list.items : [];
-  const existingFilmIds = useMemo(
-    () => items.map(itemFilmId).filter(Boolean),
-    [items]
-  );
   const manageFilterActive = Boolean(manageQuery.trim()) && items.length > 4;
   const manageItems = manageFilterActive
     ? items.filter(item => listItemMatchesQuery(item, manageQuery))
