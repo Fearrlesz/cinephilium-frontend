@@ -36,7 +36,7 @@
   margin: 0 0 6px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -84,7 +84,7 @@
   border: 1px solid rgba(224, 139, 139, 0.42);
   border-radius: var(--r-sm);
   background: rgba(184, 106, 106, 0.1);
-  color: #e08b8b;
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -100,7 +100,7 @@
   margin: 10px 0 0;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.04em;
   line-height: 1.6;
 }
@@ -205,7 +205,7 @@
 .list-import-file-size {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -248,7 +248,7 @@
 
 .list-import-btn--small {
   padding: 6px 10px;
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 .list-import-link {
@@ -257,7 +257,7 @@
   background: none;
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.07em;
   text-transform: uppercase;
   cursor: pointer;
@@ -297,7 +297,7 @@
 .list-import-summary-label {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.07em;
   line-height: 1.4;
   text-transform: uppercase;
@@ -309,7 +309,7 @@
 }
 
 .list-import-summary-item.is-unmatched .list-import-summary-value {
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 /* ── Ненайденные строки ─────────────────────────────────── */
@@ -325,7 +325,7 @@
   margin: 0 0 8px;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -371,7 +371,7 @@
   border-bottom: 1px solid var(--line);
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 400;
   letter-spacing: 0.09em;
   text-align: left;
@@ -417,7 +417,7 @@
   padding: 1px 8px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.07em;
   line-height: 1.6;
   text-transform: uppercase;
@@ -436,7 +436,7 @@
 
 .list-import-badge.is-error {
   border-color: rgba(224, 139, 139, 0.42);
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 .list-import-reason {
@@ -480,7 +480,7 @@
   margin: 10px 0 0;
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
   line-height: 1.5;
   text-transform: uppercase;

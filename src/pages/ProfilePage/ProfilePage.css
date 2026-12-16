@@ -89,7 +89,7 @@
   padding: 2px 8px;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.1em;
   line-height: 1.5;
@@ -199,7 +199,7 @@
 .profile-settings-saving {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   white-space: nowrap;
 }
 
@@ -267,7 +267,7 @@
 .profile-stat-label {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -313,7 +313,7 @@
 
 .profile-pinned-mark {
   color: var(--cyan);
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 .profile-pinned-empty {
@@ -450,7 +450,7 @@
   border-radius: 100px;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -643,7 +643,7 @@
   margin-top: 8px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.04em;
 }
 
@@ -674,7 +674,7 @@
 .profile-spoiler-label {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -686,7 +686,7 @@
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -731,7 +731,7 @@
 
 .profile-comment-type {
   color: var(--ink-faint);
-  font-size: 8.5px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -782,7 +782,7 @@
   background: transparent;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -860,7 +860,7 @@
   background: none;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1001,7 +1001,7 @@
   }
 
   .profile-tab {
-    font-size: 9.5px;
+    font-size: 10.5px;
     letter-spacing: 0.08em;
     padding: 9px 0;
   }
@@ -1020,7 +1020,7 @@
 }
 
 
-/* -- ??????? «??????» --------------------------------------- */
+/* -- ??????? ï¿½??????ï¿½ --------------------------------------- */
 
 .profile-lists-grid {
   display: grid;
@@ -1037,7 +1037,7 @@
 .profile-lists-all {
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;

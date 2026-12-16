@@ -151,7 +151,6 @@
 
 .lists-form-field input:focus,
 .lists-form-field textarea:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 
@@ -197,7 +196,7 @@
 
 .lists-error {
   margin: 0;
-  color: #e08b8b;
+  color: var(--danger);
   font-family: var(--sans);
   font-size: 13px;
 }
@@ -261,7 +260,6 @@
 }
 
 .lists-search input:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 
@@ -292,7 +290,7 @@
   margin: 0 0 12px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -351,7 +349,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 @media (max-width: 640px) {

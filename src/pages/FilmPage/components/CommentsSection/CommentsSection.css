@@ -46,7 +46,6 @@
   color: var(--ink);
   font-family: var(--sans);
   font-size: 13.5px;
-  outline: none;
   transition: border-color var(--dur-fast) var(--ease), background var(--dur-fast) var(--ease);
 }
 
@@ -159,7 +158,7 @@
 .citem .c-av {
   width: 26px;
   height: 26px;
-  font-size: 9px;
+  font-size: 10.5px;
 }
 
 .cmain {
@@ -308,7 +307,7 @@
 .citem--reply .c-av {
   width: 22px;
   height: 22px;
-  font-size: 8px;
+  font-size: 10px;
 }
 
 .citem--reply .ctext {

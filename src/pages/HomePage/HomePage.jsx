@@ -19,6 +19,12 @@ const SORTS = [
   { value: 'combined', label: 'Общая' }
 ];
 
+const SORT_NOTES = {
+  technical: 'по 15 критериям',
+  vibe: 'по первому впечатлению',
+  combined: 'техника и вайб вместе'
+};
+
 const HOME_SECTION_STALE_TIME = 2 * 60_000;
 
 // «Все / Подписки» помнит выбор между заходами. Ключ с префиксом сайта, чтобы
@@ -127,6 +133,22 @@ function HomePage() {
         : film.averageTechnical
   );
 
+  // Полный паттерн вкладок: стрелки, Home/End и roving tabindex, чтобы
+  // переключатель оси работал с клавиатуры и скринридера.
+  const handleSortKeyDown = (event) => {
+    const keys = { ArrowRight: 1, ArrowLeft: -1 };
+    if (!(event.key in keys) && event.key !== 'Home' && event.key !== 'End') return;
+    event.preventDefault();
+    const tabs = Array.from(event.currentTarget.parentElement.querySelectorAll('[role="tab"]'));
+    const currentIndex = tabs.indexOf(event.currentTarget);
+    let nextIndex = currentIndex;
+    if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    else nextIndex = (currentIndex + keys[event.key] + tabs.length) % tabs.length;
+    setSortType(SORTS[nextIndex].value);
+    tabs[nextIndex].focus();
+  };
+
   return (
     <div className="container home-page">
       <Seo
@@ -182,21 +204,30 @@ function HomePage() {
         {SORTS.map(item => (
           <button
             key={item.value}
+            id={`home-sort-tab-${item.value}`}
             type="button"
             role="tab"
             aria-selected={sortType === item.value}
+            aria-controls="home-top-panel"
+            tabIndex={sortType === item.value ? 0 : -1}
             className={`home-sort-tab${sortType === item.value ? ' is-active' : ''}`}
             onClick={() => setSortType(item.value)}
+            onKeyDown={handleSortKeyDown}
           >
             {item.label}
           </button>
         ))}
       </div>
 
-      <section className="home-section">
+      <section
+        id="home-top-panel"
+        className="home-section"
+        role="tabpanel"
+        aria-labelledby={`home-sort-tab-${sortType}`}
+      >
         <div className="home-section-head">
           <h2 className="home-section-title">Топ-5</h2>
-          <span className="home-section-meta">по оценкам сообщества</span>
+          <span className="home-section-meta">{SORT_NOTES[sortType]}</span>
         </div>
 
         {topQuery.isPending ? (

@@ -28,7 +28,7 @@
 
 .rc-label {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -194,7 +194,7 @@
 
 .rp-label {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -203,7 +203,7 @@
 
 .rp-community {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.04em;
   color: var(--ink-faint);
   white-space: nowrap;
@@ -389,7 +389,7 @@
   background: transparent;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -439,7 +439,7 @@
 
 .rp-grade__label {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -466,7 +466,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -548,7 +548,7 @@
   margin-top: auto;
   padding-top: 14px;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   line-height: 1.5;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -588,7 +588,7 @@
   gap: 8px;
   margin-top: 8px;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--ink-faint);
 }
 

@@ -108,3 +108,9 @@
     text-align: center;
   }
 }
+
+@media (pointer: coarse) {
+  .film-action {
+    min-height: 44px;
+  }
+}

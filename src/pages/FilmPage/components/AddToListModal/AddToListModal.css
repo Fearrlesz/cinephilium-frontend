@@ -42,7 +42,7 @@
   margin: 0 0 6px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
 }
@@ -69,7 +69,7 @@
   border: 1px solid rgba(224, 139, 139, 0.42);
   border-radius: var(--r-sm);
   background: rgba(184, 106, 106, 0.1);
-  color: #e08b8b;
+  color: var(--danger);
   font-size: 12px;
   line-height: 1.5;
 }
@@ -107,7 +107,6 @@
 
 .add-to-list-search input:focus,
 .add-to-list-form input:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 
@@ -196,7 +195,7 @@
 .add-to-list-item-meta {
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -222,7 +221,7 @@
   background: transparent;
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -256,7 +255,7 @@
 .add-to-list-all {
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;
@@ -272,7 +271,7 @@
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;

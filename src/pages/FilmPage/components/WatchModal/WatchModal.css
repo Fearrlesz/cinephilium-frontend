@@ -55,7 +55,6 @@
 }
 
 .watch-input:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 

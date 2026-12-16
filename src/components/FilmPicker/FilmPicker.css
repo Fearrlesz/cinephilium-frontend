@@ -21,7 +21,6 @@
 }
 
 .film-picker-row input:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 

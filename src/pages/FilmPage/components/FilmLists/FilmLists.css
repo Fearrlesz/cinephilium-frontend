@@ -30,7 +30,7 @@
 }
 
 .film-lists-badge-wrap .list-flag {
-  font-size: 8px;
+  font-size: 10px;
   padding: 2px 7px 2px 6px;
   gap: 4px;
 }
@@ -47,7 +47,7 @@
   margin-top: 10px;
   color: var(--azure-bright);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-decoration: none;
   text-transform: uppercase;

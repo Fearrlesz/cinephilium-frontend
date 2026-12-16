@@ -134,7 +134,7 @@
   padding: 2px 8px;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.09em;
   line-height: 1.5;
   text-transform: uppercase;
@@ -233,7 +233,7 @@
 
 .list-btn--danger:hover:not(:disabled) {
   border-color: #b86a6a;
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 .list-mini-btn--danger {
@@ -242,7 +242,7 @@
 
 .list-mini-btn--danger:hover:not(:disabled) {
   border-color: #b86a6a;
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 /* ── EDIT FORM ────────────────────────────────────────────── */
@@ -290,7 +290,6 @@
 .list-field input:focus,
 .list-field textarea:focus,
 .list-item input:focus {
-  outline: none;
   border-color: var(--azure-line);
 }
 
@@ -346,7 +345,7 @@
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 /* ── VIEW SWITCH (владелец) ───────────────────────────────── */
@@ -367,7 +366,7 @@
   background: transparent;
   color: var(--ink-faint);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -451,7 +450,7 @@
   background: rgba(10, 7, 9, 0.72);
   color: var(--ink-soft);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.06em;
   line-height: 1.4;
   text-align: center;
@@ -527,7 +526,7 @@
 
 .list-tile-remove:hover:not(:disabled) {
   border-color: rgba(184, 106, 106, 0.7);
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 .list-tile-remove:disabled {

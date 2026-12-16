@@ -29,7 +29,7 @@
   background: transparent;
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
@@ -141,7 +141,7 @@
 
 .profile-fav-empty-label {
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -178,7 +178,7 @@
 
 .profile-fav-remove {
   margin-left: auto;
-  color: #e08b8b;
+  color: var(--danger);
 }
 
 .profile-fav-picker {

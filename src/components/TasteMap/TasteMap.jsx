@@ -105,13 +105,15 @@ function WeightComparison({ profile }) {
   );
 }
 
+// Только цвета контракта: cyan / azure / фиолетовый звука / розовый стиля.
+// Возвращаем CSS-переменные, чтобы палитра карты не расходилась с токенами.
 const GENRE_PALETTE = [
-  '#5fc9d4', '#d68aa6', '#8b88d4', '#e2a85a',
-  '#7ac77d', '#d97777', '#7dd9e3', '#9bb0c9'
+  'var(--cyan)', 'var(--pink)', 'var(--block-sound-c1)', 'var(--azure)',
+  'var(--cyan-bright)', 'var(--azure-bright)', 'var(--block-visual-c2)', 'var(--block-style-c2)'
 ];
 
 function genreColor(genre) {
-  if (!genre) return '#9bb0c9';
+  if (!genre) return 'var(--ink-muted)';
   let hash = 0;
   for (let index = 0; index < genre.length; index += 1) {
     hash = (hash * 31 + genre.charCodeAt(index)) >>> 0;
@@ -134,7 +136,7 @@ function TechVibeQuadrant({ data, threshold }) {
   const points = data.points;
   const averageTech = points.reduce((sum, point) => sum + point.tech, 0) / points.length;
   const averageVibe = points.reduce((sum, point) => sum + point.vibe, 0) / points.length;
-  const plot = { left: 30, right: 314, top: 14, bottom: 178 };
+  const plot = { left: 62, right: 446, top: 18, bottom: 274 };
   const x = (tech) => plot.left + (Math.max(0, Math.min(100, tech)) / 100) * (plot.right - plot.left);
   const y = (vibe) => plot.bottom - ((Math.max(1, Math.min(10, vibe)) - 1) / 9) * (plot.bottom - plot.top);
   const provisional = points.length < (threshold || 10);
@@ -146,73 +148,85 @@ function TechVibeQuadrant({ data, threshold }) {
   return (
     <div className="taste-quadrant-section">
       <div className="taste-section-head">
-        <h3 className="taste-column-title">T/M-квадрант</h3>
+        <h3 className="taste-column-title">Техника и вайб</h3>
         <span className="taste-section-note">
-          техника против вайба · одна точка — один фильм{provisional ? ' · предварительно' : ''}
+          одна точка — один фильм · по горизонтали техника (0–100), по вертикали вайб (1–10)
+          {provisional ? ' · предварительно' : ''}
         </span>
       </div>
 
       <div className="taste-quadrant-layout">
         <svg
           className="taste-scatter"
-          viewBox="0 0 322 202"
+          viewBox="0 0 460 322"
           role="img"
-          aria-label="T/M-квадрант: техника против вайба"
+          aria-label={`График «техника и вайб»: ${points.length} фильмов, в среднем техника ${averageTech.toFixed(1)} и вайб ${averageVibe.toFixed(1)}`}
         >
           <line x1={plot.left} y1={plot.bottom} x2={plot.right} y2={plot.bottom} className="taste-scatter-axis" />
           <line x1={plot.left} y1={plot.top} x2={plot.left} y2={plot.bottom} className="taste-scatter-axis" />
           {[0, 25, 50, 75, 100].map((tick) => (
-            <line
-              key={`x-${tick}`}
-              x1={x(tick)}
-              y1={plot.top}
-              x2={x(tick)}
-              y2={plot.bottom}
-              className="taste-scatter-grid"
-            />
+            <g key={`x-${tick}`}>
+              <line
+                x1={x(tick)}
+                y1={plot.top}
+                x2={x(tick)}
+                y2={plot.bottom}
+                className="taste-scatter-grid"
+              />
+              <text x={x(tick)} y={plot.bottom + 20} textAnchor="middle" className="taste-scatter-tick">
+                {tick}
+              </text>
+            </g>
           ))}
           {[1, 4, 7, 10].map((tick) => (
-            <line
-              key={`y-${tick}`}
-              x1={plot.left}
-              y1={y(tick)}
-              x2={plot.right}
-              y2={y(tick)}
-              className="taste-scatter-grid"
-            />
+            <g key={`y-${tick}`}>
+              <line
+                x1={plot.left}
+                y1={y(tick)}
+                x2={plot.right}
+                y2={y(tick)}
+                className="taste-scatter-grid"
+              />
+              <text x={plot.left - 12} y={y(tick) + 4} textAnchor="end" className="taste-scatter-tick">
+                {tick}
+              </text>
+            </g>
           ))}
           <line x1={meanX} y1={plot.top} x2={meanX} y2={plot.bottom} className="taste-scatter-mean" />
           <line x1={plot.left} y1={meanY} x2={plot.right} y2={meanY} className="taste-scatter-mean" />
 
-          <text x={plot.left + 6} y={meanY - 5} className="taste-scatter-quadrant-label">вайбовые</text>
-          <text x={plot.right - 6} y={meanY - 5} textAnchor="end" className="taste-scatter-quadrant-label">восторженные</text>
-          <text x={plot.left + 6} y={meanY + 13} className="taste-scatter-quadrant-label">скептики</text>
-          <text x={plot.right - 6} y={meanY + 13} textAnchor="end" className="taste-scatter-quadrant-label">технари</text>
+          <text x={plot.left + 10} y={meanY - 10} className="taste-scatter-quadrant-label">вайбовые</text>
+          <text x={plot.right - 10} y={meanY - 10} textAnchor="end" className="taste-scatter-quadrant-label">восторженные</text>
+          <text x={plot.left + 10} y={meanY + 22} className="taste-scatter-quadrant-label">скептики</text>
+          <text x={plot.right - 10} y={meanY + 22} textAnchor="end" className="taste-scatter-quadrant-label">технари</text>
 
           {points.map((point) => (
             <circle
               key={`${point.filmId || point.title}-${point.vibe}-${point.tech}`}
               cx={x(point.tech)}
               cy={y(point.vibe)}
-              r={2.6 + (Number.isFinite(point.recency) ? point.recency : 0) * 2.4}
-              fill={genreColor(point.genre)}
-              fillOpacity="0.85"
+              r={4 + (Number.isFinite(point.recency) ? point.recency : 0) * 3.2}
+              fillOpacity="0.88"
               stroke="var(--surface)"
-              strokeWidth="1"
+              strokeWidth="1.5"
+              style={{ fill: genreColor(point.genre) }}
             >
-              <title>{`${point.title}: T ${formatScore(point.tech)} · M ${formatScore(point.vibe)}`}</title>
+              <title>{`${point.title}: техника ${formatScore(point.tech)} · вайб ${formatScore(point.vibe)}`}</title>
             </circle>
           ))}
 
-          <text x={(plot.left + plot.right) / 2} y="198" textAnchor="middle" className="taste-scatter-axis-label">
+          <text x={(plot.left + plot.right) / 2} y="314" textAnchor="middle" className="taste-scatter-axis-label">
             техника →
           </text>
-          <text x="11" y={(plot.top + plot.bottom) / 2} textAnchor="middle" transform={`rotate(-90 11 ${(plot.top + plot.bottom) / 2})`} className="taste-scatter-axis-label">
+          <text x="20" y={(plot.top + plot.bottom) / 2} textAnchor="middle" transform={`rotate(-90 20 ${(plot.top + plot.bottom) / 2})`} className="taste-scatter-axis-label">
             вайб →
           </text>
         </svg>
 
         <div className="taste-quadrant-side">
+          <p className="taste-quadrant-average">
+            В среднем: техника <strong>{averageTech.toFixed(1)}</strong> · вайб <strong>{averageVibe.toFixed(1)}</strong>
+          </p>
           <p className="taste-quadrant-lever">
             <strong>+1 к вайбу = +{Number(lever.perVibePoint ?? 3).toFixed(1)}</strong>{' '}
             к итоговому баллу
@@ -226,14 +240,17 @@ function TechVibeQuadrant({ data, threshold }) {
             <ul className="taste-quadrant-examples">
               {lever.examples.map((example) => (
                 <li key={example.filmId || example.title}>
-                  <span>{example.title}: M {formatScore(example.vibe)} против T {formatScore(example.tech)}</span>
+                  <span>
+                    <strong>{example.title}</strong>
+                    {' — '}вайб {formatScore(example.vibe)} против техники {formatScore(example.tech)}
+                  </span>
                   <span className="taste-quadrant-gap">+{formatScore(example.gap)}</span>
                 </li>
               ))}
             </ul>
           )}
           {genres.length > 0 && (
-            <ul className="taste-quadrant-legend">
+            <ul className="taste-quadrant-legend" aria-label="Жанры на графике">
               {genres.map((genre) => (
                 <li key={genre}>
                   <i style={{ background: genreColor(genre) }} aria-hidden="true" />
@@ -251,8 +268,9 @@ function TechVibeQuadrant({ data, threshold }) {
       </div>
 
       <p className="taste-quadrant-note">
-        Квадранты: технари (T выше, M ниже) · вайбовые (M выше, T ниже) ·
-        скептики (оба ниже) · восторженные (оба выше).
+        Как читать: <strong>технари</strong> — высокая техника при сдержанном вайбе,{' '}
+        <strong>вайбовые</strong> — наоборот. <strong>Восторженные</strong> — оба показателя выше
+        среднего, <strong>скептики</strong> — оба ниже. Пунктирные линии — ваши средние.
       </p>
     </div>
   );
@@ -273,6 +291,7 @@ function GenreWeightMatrix({ matrix }) {
         <span className="taste-section-note">вес блоков в вашем жанре против пресета</span>
       </div>
 
+      <p className="taste-matrix-hint">Таблица шире экрана — прокрутите её вбок.</p>
       <div className="taste-matrix-scroll">
         <div className="taste-matrix">
           <span className="taste-matrix-corner" aria-hidden="true" />
@@ -624,6 +643,22 @@ function TasteMap({ enabled = true }) {
           {Number.isFinite(summary.averageScore) ? ` · средний балл ${summary.averageScore.toFixed(1)}` : ''}
         </span>
       </div>
+
+      <p className="taste-intro">
+        Карта показывает, как устроен ваш вкус: что вы цените в кино, где мягче или строже
+        и насколько ваши веса устойчивы от фильма к фильму.
+      </p>
+
+      <details className="taste-guide">
+        <summary>Как читать карту</summary>
+        <ul>
+          <li><strong>Техника и вайб</strong> — каждый фильм точкой: чем правее, тем выше техническая оценка, чем выше, тем сильнее вайб.</li>
+          <li><strong>Жанровая матрица</strong> — как внутри жанра перевешивают блоки критериев относительно пресета.</li>
+          <li><strong>Заявляю ↔ делаю</strong> — ваши веса из оценок против весов, с которыми реально считает рекомендации Кадрик.</li>
+          <li><strong>Слепые зоны</strong> — то, что шкала принципиально не штрафует.</li>
+          <li><strong>Гибкость и 15 критериев</strong> — насколько веса меняются от фильма к фильму и ваши средние по каждому критерию.</li>
+        </ul>
+      </details>
 
       <TechVibeQuadrant data={summary.techVibe} threshold={threshold} />
       <GenreWeightMatrix matrix={summary.genreWeightMatrix} />

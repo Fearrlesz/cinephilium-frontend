@@ -151,7 +151,7 @@
 .contact-field > span {
   color: var(--ink-muted);
   font-family: var(--mono);
-  font-size: 9px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -175,7 +175,6 @@
   font-family: var(--sans);
   font-size: 14px;
   line-height: 1.5;
-  outline: none;
   transition: border-color 0.14s ease;
 }
 

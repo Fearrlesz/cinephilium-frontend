@@ -230,7 +230,7 @@
 
 .side-facts dt {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
@@ -361,7 +361,7 @@
   border-radius: 100px;
   background: transparent;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -402,7 +402,7 @@
 
 .modal-score-item label {
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -434,7 +434,7 @@
 .modal-weights h4 {
   margin: 0 0 8px;
   font-family: var(--mono);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.11em;
   text-transform: uppercase;
