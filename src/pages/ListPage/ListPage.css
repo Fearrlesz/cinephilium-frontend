@@ -394,8 +394,65 @@
 }
 
 .list-view-switch + .list-grid,
-.list-view-switch + .list-items {
+.list-view-switch + .list-items,
+.list-view-switch + .list-manage-search + .list-items {
   margin-top: 18px;
+}
+
+/* ── ПОИСК В РЕЖИМЕ УПРАВЛЕНИЯ ────────────────────────────── */
+.list-manage-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  margin-bottom: -2px;
+}
+
+.list-manage-search input {
+  flex: 0 1 380px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 9px 11px;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.list-manage-search input:focus {
+  outline: none;
+  border-color: var(--azure-line);
+}
+
+.list-manage-search-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--ink-faint);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.list-manage-search-clear:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.list-manage-count {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .list-tile {

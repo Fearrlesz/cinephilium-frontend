@@ -617,6 +617,34 @@ FilmPage.jsx
 - **Проверка.** `npm run build` с `CI=true` — без warning'ов (177.35 kB JS,
   28.59 kB CSS gzip); `react-scripts test` — 5 suites / 32 теста зелёные.
 
+### F13 — удобные списки, фильтр «больше одной оценки» и бережные запросы (закрыт)
+
+- **Подбор фильма (`components/FilmPicker`).** Фильтры жанра/годов/оценок
+  (`RATED_OPTIONS`, включая `2` — «Больше одной оценки»). С текстом запрос идёт
+  в `/search` с теми же параметрами (бэкенд фильтрует фильмы, люди/студии не
+  фильтруются), без текста с фильтрами — в `/films`. Фасеты грузятся лениво при
+  раскрытии фильтров и кэшируются (`staleTime` 10 мин, `gcTime` 1 ч). `excludeIds`
+  помечает уже добавленные фильмы и блокирует повторный выбор;
+  `keepOpenAfterSelect` оставляет пикер открытым и возвращает фокус в поле.
+- **`ListPage` / `ProfileFavorites`** передают текущие id как `excludeIds`;
+  `ListPage` в режиме управления ищет по названию/году/заметке через
+  `listItemMatchesQuery`. **`ListsPage`** сортирует и фильтрует списки на клиенте
+  (`src/utils/lists.js`: `listCreatedAt`, `listItemsCount`,
+  `listMatchesVisibility`, `filterAndSortLists`), показывает «Показано X из Y».
+  **`AddToListModal`** при быстром создании принимает описание и `isPublic`,
+  поиск по спискам — уже при `myLists.length > 3`.
+- **Нагрузка на Layero (Free: 0.25 vCPU / 256 МБ, сон от простоя).**
+  `api/publicRequests.js#schedulePublicRequest` пропускает публичные GET через
+  общий разнос (300 мс, `utils/requestSpacer.js`) и `AbortSignal`;
+  `utils/queryRetry.js` и `api/queryClient.js` повторяют только сеть/408/5xx и
+  один раз; `CatalogPage`/`FilmPicker` увеличили debounce (350 мс) и кэш,
+  отменяют устаревшие запросы, ловят 429 понятным текстом. Backend добавил
+  `rated=2`/`minVotes`, фильтры в `/api/search` и in-process кэш поиска 60 с
+  (сбрасывается при импорте фильма).
+- **Проверка.** Jest — 13 suites / 73 теста (включая `utils/lists.test.js`,
+  `utils/requestSpacer.test.js`, `utils/queryRetry.test.js`); `npm run build` —
+  успешно. Бэкенд: `catalog-filters.test.js` 7/7, `search.test.js` 14/14.
+
 ---
 
 ## 6. Контракт бэкенда (фактический)

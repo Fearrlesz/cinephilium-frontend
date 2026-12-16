@@ -5,12 +5,13 @@
 
 .film-picker-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 
 .film-picker-row input {
   flex: 1;
-  min-width: 0;
+  min-width: 150px;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   padding: 9px 11px;
@@ -24,7 +25,9 @@
   border-color: var(--azure-line);
 }
 
-.film-picker-submit {
+.film-picker-submit,
+.film-picker-filter-toggle {
+  flex: none;
   border: 1px solid var(--line);
   border-radius: var(--r-sm);
   padding: 0 12px;
@@ -35,12 +38,106 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 
-.film-picker-submit:hover:not(:disabled) {
+.film-picker-submit:hover:not(:disabled),
+.film-picker-filter-toggle:hover:not(:disabled) {
   border-color: var(--line-strong);
   color: var(--ink);
 }
+
+.film-picker-filter-toggle.is-active,
+.film-picker-filter-toggle.has-filters {
+  border-color: var(--azure-line);
+  color: var(--azure-bright);
+}
+
+.film-picker-submit:disabled,
+.film-picker-filter-toggle:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* ── Панель фильтров ─────────────────────────────────────── */
+
+.film-picker-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  align-items: end;
+  gap: 10px;
+  margin-top: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: rgba(10, 7, 9, 0.45);
+}
+
+.film-picker-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.film-picker-label {
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.film-picker-years {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.film-picker-years input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 8px 9px;
+  background: var(--void);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 13px;
+}
+
+.film-picker-years input:focus {
+  outline: none;
+  border-color: var(--azure-line);
+}
+
+.film-picker-dash {
+  flex: none;
+  color: var(--ink-faint);
+  font-size: 12px;
+}
+
+.film-picker-reset {
+  justify-self: start;
+  border: 0;
+  padding: 8px 0;
+  background: transparent;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.film-picker-reset:hover {
+  color: var(--ink);
+}
+
+/* ── Выдача ──────────────────────────────────────────────── */
 
 .film-picker-results {
   position: absolute;
@@ -48,7 +145,7 @@
   top: calc(100% + 4px);
   left: 0;
   right: 0;
-  max-height: 300px;
+  max-height: 340px;
   overflow-y: auto;
   border: 1px solid var(--line-strong);
   border-radius: var(--r-sm);
@@ -74,19 +171,45 @@
   border-bottom: 0;
 }
 
-.film-picker-option:hover {
+.film-picker-option:hover:not(:disabled) {
   background: var(--void);
 }
 
+.film-picker-option.is-added,
+.film-picker-option:disabled {
+  color: var(--ink-faint);
+  cursor: default;
+}
+
+.film-picker-option.is-added .film-picker-name {
+  opacity: 0.65;
+}
+
 .film-picker-name {
+  min-width: 0;
   font-family: var(--sans);
   font-size: 13.5px;
+}
+
+.film-picker-meta {
+  display: inline-flex;
+  align-items: baseline;
+  flex: none;
+  gap: 8px;
 }
 
 .film-picker-year {
   color: var(--ink-faint);
   font-family: var(--mono);
   font-size: 10px;
+}
+
+.film-picker-added {
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .film-picker-note {

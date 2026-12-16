@@ -1,4 +1,5 @@
 import { QueryClient } from '@tanstack/react-query';
+import { shouldRetryQuery, queryRetryDelay } from '../utils/queryRetry';
 
 // DECISION: один клиент на приложение (не создаётся в компоненте), чтобы кэш
 // переживал навигацию и монтирование страниц. Дефолты — «свежо минуту»:
@@ -8,7 +9,9 @@ import { QueryClient } from '@tanstack/react-query';
 // - staleTime 60s: в пределах минуты данные отдаются из кэша без сети.
 // - gcTime 10m: после размонтирования данные живут 10 минут — возврат со
 //   страницы фильма в каталог не запускает запрос заново.
-// - retry 1: одна повторная попытка на сетевых сбоях, без «шторма» на 5xx.
+// - retry: одна повторная попытка только на сетевых сбоях/408/5xx и никогда на
+//   остальных 4xx (включая 429) — бесплатный Layero не должен получать шторм
+//   повторов в окно лимита.
 // - refetchOnWindowFocus: false — возврат в окно не должен дёргать сеть
 //   (обновление ленты событий идёт своим refetchInterval).
 // - refetchOnReconnect: false — reconnect не должен перезагружать всё
@@ -22,7 +25,8 @@ export const queryClient = new QueryClient({
     queries: {
       staleTime: 60_000,
       gcTime: 10 * 60_000,
-      retry: 1,
+      retry: shouldRetryQuery,
+      retryDelay: queryRetryDelay,
       refetchOnWindowFocus: false,
       refetchOnReconnect: false
     },

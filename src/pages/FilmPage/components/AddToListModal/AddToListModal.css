@@ -92,7 +92,8 @@
 }
 
 .add-to-list-search input,
-.add-to-list-form input {
+.add-to-list-form input:not([type='checkbox']),
+.add-to-list-form textarea {
   width: 100%;
   min-height: 40px;
   padding: 9px 11px;
@@ -105,8 +106,14 @@
   line-height: 1.4;
 }
 
+.add-to-list-form textarea {
+  min-height: 0;
+  resize: vertical;
+}
+
 .add-to-list-search input:focus,
-.add-to-list-form input:focus {
+.add-to-list-form input:focus,
+.add-to-list-form textarea:focus {
   border-color: var(--azure-line);
 }
 
@@ -204,17 +211,44 @@
 
 .add-to-list-form {
   display: flex;
+  flex-direction: column;
   gap: 8px;
   margin-top: 14px;
 }
 
-.add-to-list-form input {
-  flex: 1;
+.add-to-list-form input,
+.add-to-list-form textarea {
+  flex: none;
   min-width: 0;
+}
+
+.add-to-list-form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.add-to-list-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+}
+
+.add-to-list-check input[type='checkbox'] {
+  width: auto;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--azure);
 }
 
 .add-to-list-form button {
   flex: none;
+  min-height: 34px;
   padding: 0 14px;
   border: 1px solid var(--azure-line);
   border-radius: var(--r-sm);
@@ -290,8 +324,9 @@
     padding: 20px 16px 16px;
   }
 
-  .add-to-list-form {
-    flex-wrap: wrap;
+  .add-to-list-form-row {
+    align-items: stretch;
+    flex-direction: column;
   }
 
   .add-to-list-form button {

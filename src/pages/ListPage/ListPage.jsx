@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import api from '../../api/client';
@@ -14,6 +14,7 @@ import FilmPicker from '../../components/FilmPicker/FilmPicker';
 import ListImportModal from '../../components/ListImportModal/ListImportModal';
 import usePreloadImage from '../../hooks/usePreloadImage';
 import { getPosterUrl } from '../../utils/posterUrl';
+import { itemFilmId, listItemMatchesQuery } from '../../utils/lists';
 import './ListPage.css';
 
 // Бэкдроп шапки — LCP-элемент страницы списка, поэтому подсказываем браузеру
@@ -55,6 +56,7 @@ function ListPage() {
   // Владелец видит две ипостаси одного списка: «Постеры» — как его читают
   // зрители, «Порядок и заметки» — рабочий режим с перемещением и заметками.
   const [manageMode, setManageMode] = useState(false);
+  const [manageQuery, setManageQuery] = useState('');
 
   const listQuery = useQuery({
     queryKey: queryKeys.list(id),
@@ -271,6 +273,14 @@ function ListPage() {
   }
 
   const items = Array.isArray(list.items) ? list.items : [];
+  const existingFilmIds = useMemo(
+    () => items.map(itemFilmId).filter(Boolean),
+    [items]
+  );
+  const manageFilterActive = Boolean(manageQuery.trim()) && items.length > 4;
+  const manageItems = manageFilterActive
+    ? items.filter(item => listItemMatchesQuery(item, manageQuery))
+    : items;
   const displayPerson = list.displayCurator || list.curator || list.owner;
   const canEdit = Boolean(list.canEdit);
   // Заглавный кадр шапки — первый фильм списка: постер как на странице
@@ -445,6 +455,8 @@ function ListPage() {
           <FilmPicker
             onSelect={addFilm}
             disabled={busyKey === 'add-item'}
+            excludeIds={existingFilmIds}
+            keepOpenAfterSelect
             placeholder="Название фильма…"
             buttonLabel={busyKey === 'add-item' ? 'Добавляем…' : 'Найти'}
           />
@@ -478,8 +490,40 @@ function ListPage() {
           )}
 
           {manageMode && canEdit ? (
-            <ol className="list-items">
-              {items.map(item => {
+            <>
+              {items.length > 4 && (
+                <div className="list-manage-search">
+                  <input
+                    type="search"
+                    value={manageQuery}
+                    onChange={event => setManageQuery(event.target.value)}
+                    placeholder="Найти фильм или заметку в списке"
+                    aria-label="Поиск по фильмам и заметкам списка"
+                  />
+                  {manageQuery && (
+                    <button
+                      type="button"
+                      className="list-manage-search-clear"
+                      onClick={() => setManageQuery('')}
+                      aria-label="Очистить поиск по списку"
+                    >
+                      ×
+                    </button>
+                  )}
+                  {manageFilterActive && (
+                    <span className="list-manage-count">
+                      Найдено: {manageItems.length} из {items.length}
+                    </span>
+                  )}
+                </div>
+              )}
+              {manageItems.length === 0 ? (
+                <div className="list-status">
+                  По запросу «{manageQuery.trim()}» в списке ничего не найдено.
+                </div>
+              ) : (
+                <ol className="list-items">
+                  {manageItems.map(item => {
                 const film = item.film || {};
                 const filmId = film._id || item.filmId;
                 const noteValue = noteDrafts[item._id] ?? item.note ?? '';
@@ -562,9 +606,11 @@ function ListPage() {
                       </div>
                     </div>
                   </li>
-                );
-              })}
-            </ol>
+                    );
+                  })}
+                </ol>
+              )}
+            </>
           ) : (
             <ol className="list-grid">
               {items.map(item => {

@@ -218,6 +218,7 @@ function ProfileFavorites({ userId, enabled = true }) {
           <div className="profile-fav-picker">
             <FilmPicker
               onSelect={addFilm}
+              excludeIds={draft.filter(Boolean).map(film => film._id || film.id)}
               placeholder="Добавить фильм в свободный слот…"
               buttonLabel="Найти"
             />

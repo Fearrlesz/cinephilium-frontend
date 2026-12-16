@@ -43,6 +43,8 @@ function AddToListModal({ film, currentUser, onClose }) {
   const [error, setError] = useState('');
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [isPublic, setIsPublic] = useState(true);
   const [creatingBusy, setCreatingBusy] = useState(false);
 
   const myListsQuery = useQuery({
@@ -153,8 +155,8 @@ function AddToListModal({ film, currentUser, onClose }) {
     try {
       const { data } = await api.post('/lists', {
         title: cleanTitle,
-        description: '',
-        isPublic: true
+        description: description.trim(),
+        isPublic
       });
       const created = data?.list;
       const createdId = listId(created);
@@ -163,6 +165,8 @@ function AddToListModal({ film, currentUser, onClose }) {
       await api.post(`/lists/${createdId}/items`, { filmId });
       setOverrides(prev => ({ ...prev, [createdId]: true }));
       setTitle('');
+      setDescription('');
+      setIsPublic(true);
       setCreating(false);
       await refreshLists(createdId);
       showNotification({
@@ -234,7 +238,7 @@ function AddToListModal({ film, currentUser, onClose }) {
           </p>
         )}
 
-        {!isLoading && !isError && myLists.length > 6 && (
+        {!isLoading && !isError && myLists.length > 3 && (
           <div className="add-to-list-search">
             <input
               type="search"
@@ -297,9 +301,27 @@ function AddToListModal({ film, currentUser, onClose }) {
               maxLength={120}
               autoFocus={myLists.length === 0}
             />
-            <button type="submit" disabled={!title.trim() || creatingBusy}>
-              {creatingBusy ? 'Создаём…' : 'Создать и добавить'}
-            </button>
+            <textarea
+              value={description}
+              onChange={event => setDescription(event.target.value)}
+              placeholder="Описание (необязательно)"
+              aria-label="Описание нового списка"
+              rows={2}
+              maxLength={2000}
+            />
+            <div className="add-to-list-form-row">
+              <label className="add-to-list-check">
+                <input
+                  type="checkbox"
+                  checked={isPublic}
+                  onChange={event => setIsPublic(event.target.checked)}
+                />
+                <span>Публичный список</span>
+              </label>
+              <button type="submit" disabled={!title.trim() || creatingBusy}>
+                {creatingBusy ? 'Создаём…' : 'Создать и добавить'}
+              </button>
+            </div>
           </form>
         )}
 

@@ -3,6 +3,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
+import { schedulePublicRequest } from '../../api/publicRequests';
+import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
 import useModal from '../../hooks/useModal';
 import useDebouncedValue from '../../hooks/useDebouncedValue';
@@ -14,6 +16,11 @@ import './CatalogPage.css';
 
 const PAGE_SIZE = 20;
 const FACETS_STALE_TIME = 10 * 60_000;
+const FACETS_GC_TIME = 60 * 60_000;
+const CATALOG_GC_TIME = 30 * 60_000;
+const SUGGEST_DEBOUNCE_MS = 350;
+const SUGGEST_STALE_TIME = 5 * 60_000;
+const SUGGEST_GC_TIME = 15 * 60_000;
 const SORTS = [
   { value: 'technical', label: 'Техническая' },
   { value: 'vibe', label: 'Вайб' },
@@ -27,13 +34,21 @@ function mergeFilms(prev, next) {
   return [...prev, ...next.filter(film => !seen.has(film._id))];
 }
 
-async function fetchFacets() {
-  const { data } = await api.get('/films/facets');
+// Все публичные GET каталога идут через общий регулятор частоты: смена
+// фильтров и подсказки не должны устраивать пачку запросов к Layero.
+async function fetchFacets(signal) {
+  const { data } = await schedulePublicRequest(
+    () => api.get('/films/facets', { signal }),
+    { signal }
+  );
   return data || { genres: [], years: { min: null, max: null } };
 }
 
-async function fetchCatalogPage(filters, page) {
-  const { data } = await api.get('/films', { params: { ...filters, page } });
+async function fetchCatalogPage(filters, page, signal) {
+  const { data } = await schedulePublicRequest(
+    () => api.get('/films', { params: { ...filters, page }, signal }),
+    { signal }
+  );
   return {
     films: Array.isArray(data?.films) ? data.films : [],
     pagination: data?.pagination || null
@@ -44,8 +59,11 @@ async function fetchCatalogPage(filters, page) {
 // студии ведут на свои страницы. В списке — шесть ближайших вариантов.
 const SUGGEST_LIMIT = 6;
 
-async function fetchSuggestions(query) {
-  const { data } = await api.get('/search', { params: { q: query, limit: SUGGEST_LIMIT } });
+async function fetchSuggestions(query, signal) {
+  const { data } = await schedulePublicRequest(
+    () => api.get('/search', { params: { q: query, limit: SUGGEST_LIMIT }, signal }),
+    { signal }
+  );
   return data;
 }
 
@@ -102,6 +120,7 @@ function CatalogPage() {
   const [suggestOpen, setSuggestOpen] = useState(false);
   const [suggestActive, setSuggestActive] = useState(-1);
   const inputRef = useRef(null);
+  const loadMoreLockRef = useRef(false);
 
   const baseParams = useMemo(() => {
     const next = { limit: PAGE_SIZE, sort };
@@ -118,8 +137,9 @@ function CatalogPage() {
   // возврат в каталог не должен стоить ни одного сетевого запроса.
   const facetsQuery = useQuery({
     queryKey: queryKeys.facets,
-    queryFn: fetchFacets,
+    queryFn: ({ signal }) => fetchFacets(signal),
     staleTime: FACETS_STALE_TIME,
+    gcTime: FACETS_GC_TIME,
     refetchOnMount: false
   });
 
@@ -130,7 +150,9 @@ function CatalogPage() {
   // страницы 1..N (из кэша — без сети).
   const catalogQuery = useInfiniteQuery({
     queryKey: queryKeys.catalog(baseParams),
-    queryFn: ({ pageParam }) => fetchCatalogPage(baseParams, pageParam),
+    // signal отменяет устаревший запрос при смене фильтров: ответ на старые
+    // параметры больше не нужен и не должен занимать Layero.
+    queryFn: ({ pageParam, signal }) => fetchCatalogPage(baseParams, pageParam, signal),
     initialPageParam: 1,
     getNextPageParam: last => {
       const pagination = last?.pagination;
@@ -141,7 +163,8 @@ function CatalogPage() {
     placeholderData: keepPreviousData,
     // 5 минут: «назад из фильма» и повторный вход с теми же фильтрами не
     // должны стоить ни одного запроса (актуальность каталога не критична).
-    staleTime: 5 * 60_000
+    staleTime: 5 * 60_000,
+    gcTime: CATALOG_GC_TIME
   });
 
   const films = useMemo(() => {
@@ -156,23 +179,32 @@ function CatalogPage() {
   // Пока показана выдача предыдущих фильтров, «ещё» жать нельзя: номер
   // следующей страницы считался бы от чужого pageParam (skip страниц 1..N).
   const isPlaceholderData = catalogQuery.isPlaceholderData;
+  const activeError = catalogQuery.error;
+  const isRateLimited = activeError?.response?.status === 429;
   const error = catalogQuery.isFetchNextPageError
-    ? 'Не удалось загрузить ещё. Попробуйте позже. Упс...'
-    : catalogQuery.error
-      ? 'Не удалось загрузить каталог. Попробуйте позже. Сорян...'
+    ? (isRateLimited
+      ? getErrorMessage(activeError, 'Слишком много запросов. Подождите немного и попробуйте снова.')
+      : 'Не удалось загрузить ещё. Попробуйте позже. Упс...')
+    : activeError
+      ? (isRateLimited
+        ? getErrorMessage(activeError, 'Слишком много запросов. Подождите немного и попробуйте снова.')
+        : 'Не удалось загрузить каталог. Попробуйте позже. Сорян...')
       : '';
 
   const facets = facetsQuery.data || { genres: [], years: { min: null, max: null } };
 
-  // Подсказки под строкой поиска. Тот же debounce 200 мс, что в палитре, и
-  // тот же ключ кэша по q: повторный ввод не дёргает сервер лишний раз.
-  const suggestFor = useDebouncedValue(queryDraft.trim(), 200);
+  // Подсказки под строкой поиска. Debounce 350 мс и минимум 2 символа:
+  // повторный ввод не дёргает бесплатный Layero лишний раз. Кэш держим
+  // дольше минуты, а устаревший запрос отменяем вместе с AbortSignal.
+  const suggestFor = useDebouncedValue(queryDraft.trim(), SUGGEST_DEBOUNCE_MS);
   const suggestQuery = useQuery({
     queryKey: queryKeys.search({ q: suggestFor, limit: SUGGEST_LIMIT }),
-    queryFn: () => fetchSuggestions(suggestFor),
+    queryFn: ({ signal }) => fetchSuggestions(suggestFor, signal),
     enabled: suggestOpen && suggestFor.length >= 2,
     placeholderData: keepPreviousData,
-    staleTime: 60_000
+    staleTime: SUGGEST_STALE_TIME,
+    gcTime: SUGGEST_GC_TIME,
+    retry: false
   });
   const suggestions = useMemo(
     () => buildSuggestions(suggestQuery.data),
@@ -265,7 +297,8 @@ function CatalogPage() {
   const resetFilters = () => setParams(new URLSearchParams());
 
   const loadMore = async () => {
-    if (loadingMore || loading || isPlaceholderData || films.length >= total) return;
+    if (loadMoreLockRef.current || loadingMore || loading || isPlaceholderData || films.length >= total) return;
+    loadMoreLockRef.current = true;
     try {
       const result = await catalogQuery.fetchNextPage();
       const pages = result.data?.pages || [];
@@ -279,6 +312,9 @@ function CatalogPage() {
     } catch (err) {
       // Текст ошибки выводится из состояния запроса (isFetchNextPageError).
       console.error('Ошибка догрузки каталога:', err);
+    } finally {
+      // Двойной клик до перерисовки кнопки не должен отправить два запроса.
+      loadMoreLockRef.current = false;
     }
   };
 
@@ -286,7 +322,14 @@ function CatalogPage() {
   if (q) chips.push({ key: 'q', label: `Поиск: ${q}` });
   if (genre) chips.push({ key: 'genre', label: genre });
   if (yearFrom || yearTo) chips.push({ key: 'years', label: `${yearFrom || '…'}–${yearTo || '…'}` });
-  if (rated) chips.push({ key: 'rated', label: rated === '1' ? 'С оценками' : 'Без оценок' });
+  if (rated) {
+    chips.push({
+      key: 'rated',
+      label: rated === '1'
+        ? 'С оценками'
+        : rated === '2' ? 'Больше одной оценки' : 'Без оценок'
+    });
+  }
 
   const removeChip = (key) => {
     const next = new URLSearchParams(params);
@@ -374,6 +417,7 @@ function CatalogPage() {
   else if (yearFrom) filterLabels.push(`с ${yearFrom} года`);
   else if (yearTo) filterLabels.push(`до ${yearTo} года`);
   if (rated === '1') filterLabels.push('только с оценками');
+  if (rated === '2') filterLabels.push('больше одной оценки');
   if (rated === '0') filterLabels.push('только без оценок');
 
   const search = params.toString();
@@ -430,7 +474,14 @@ function CatalogPage() {
               {suggestQuery.isFetching && !suggestQuery.data && (
                 <p className="catalog-suggest-note">Ищем…</p>
               )}
-              {!suggestQuery.isFetching && suggestQuery.data && suggestions.length === 0 && (
+              {suggestQuery.isError && (
+                <p className="catalog-suggest-note">
+                  {suggestQuery.error?.response?.status === 429
+                    ? 'Слишком много запросов. Подождите немного.'
+                    : 'Подсказки временно недоступны'}
+                </p>
+              )}
+              {!suggestQuery.isFetching && !suggestQuery.isError && suggestQuery.data && suggestions.length === 0 && (
                 <p className="catalog-suggest-note">Ничего не нашли</p>
               )}
               {suggestions.map((item, index) => (
@@ -511,6 +562,7 @@ function CatalogPage() {
             options={[
               { value: '', label: 'Все фильмы' },
               { value: '1', label: 'С оценками' },
+              { value: '2', label: 'Больше одной оценки' },
               { value: '0', label: 'Без оценок' }
             ]}
             ariaLabel="Оценки"

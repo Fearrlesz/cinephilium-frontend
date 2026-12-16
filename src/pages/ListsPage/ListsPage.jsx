@@ -5,17 +5,32 @@ import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
-import { listMatchesQuery } from '../../utils/lists';
+import { filterAndSortLists } from '../../utils/lists';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useNotification } from '../../context/NotificationContext';
 import Seo from '../../components/Seo/Seo';
 import ListCard from '../../components/ListCard/ListCard';
+import CustomSelect from '../../components/CustomSelect/CustomSelect';
 import './ListsPage.css';
 
 const TABS = [
   { key: 'all', label: 'Все списки' },
   { key: 'mine', label: 'Мои списки' },
   { key: 'featured', label: 'Выбор редакции' }
+];
+
+const SORT_OPTIONS = [
+  { value: 'default', label: 'По умолчанию' },
+  { value: 'title', label: 'По названию' },
+  { value: 'films-desc', label: 'Больше фильмов' },
+  { value: 'films-asc', label: 'Меньше фильмов' },
+  { value: 'new', label: 'Сначала новые' }
+];
+
+const VISIBILITY_OPTIONS = [
+  { value: 'all', label: 'Все' },
+  { value: 'public', label: 'Публичные' },
+  { value: 'private', label: 'Приватные' }
 ];
 
 async function fetchLists(tab, userId) {
@@ -51,6 +66,8 @@ function ListsPage() {
   const tab = TABS.some(item => item.key === requestedTab) ? requestedTab : 'all';
 
   const [query, setQuery] = useState('');
+  const [visibility, setVisibility] = useState('all');
+  const [sort, setSort] = useState('default');
   const [creating, setCreating] = useState(false);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -74,9 +91,14 @@ function ListsPage() {
 
   const lists = listsQuery.data?.lists || [];
   const visibleLists = useMemo(
-    () => lists.filter(list => listMatchesQuery(list, query)),
-    [lists, query]
+    () => filterAndSortLists(lists, { query, visibility, sort }),
+    [lists, query, visibility, sort]
   );
+  const hasNarrowing = Boolean(query.trim()) || visibility !== 'all';
+  const resetNarrowing = () => {
+    setQuery('');
+    setVisibility('all');
+  };
 
   const selectTab = key => {
     if (key === 'mine' && !user) {
@@ -84,6 +106,7 @@ function ListsPage() {
       return;
     }
     setQuery('');
+    setVisibility('all');
     const next = new URLSearchParams(searchParams);
     if (key === 'all') next.delete('tab');
     else next.set('tab', key);
@@ -281,24 +304,48 @@ function ListsPage() {
         </div>
 
         {lists.length > 0 && (
-          <div className="lists-search">
-            <input
-              type="search"
-              value={query}
-              onChange={event => setQuery(event.target.value)}
-              placeholder="Найти список"
-              aria-label="Поиск по спискам"
-            />
-            {query && (
-              <button
-                type="button"
-                className="lists-search-clear"
-                onClick={() => setQuery('')}
-                aria-label="Очистить поиск"
-              >
-                ×
-              </button>
+          <div className="lists-toolbar-tools">
+            <div className="lists-search">
+              <input
+                type="search"
+                value={query}
+                onChange={event => setQuery(event.target.value)}
+                placeholder="Найти список"
+                aria-label="Поиск по спискам"
+              />
+              {query && (
+                <button
+                  type="button"
+                  className="lists-search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="Очистить поиск"
+                >
+                  ×
+                </button>
+              )}
+            </div>
+            {tab === 'mine' && (
+              <div className="lists-tool lists-tool--visibility">
+                <span className="lists-tool-label">Видимость</span>
+                <CustomSelect
+                  size="sm"
+                  value={visibility}
+                  onChange={setVisibility}
+                  options={VISIBILITY_OPTIONS}
+                  ariaLabel="Видимость списков"
+                />
+              </div>
             )}
+            <div className="lists-tool lists-tool--sort">
+              <span className="lists-tool-label">Сортировка</span>
+              <CustomSelect
+                size="sm"
+                value={sort}
+                onChange={setSort}
+                options={SORT_OPTIONS}
+                ariaLabel="Сортировка списков"
+              />
+            </div>
           </div>
         )}
       </div>
@@ -339,9 +386,13 @@ function ListsPage() {
 
       {!mineLocked && !listsQuery.isError && lists.length > 0 && visibleLists.length === 0 && (
         <div className="lists-status lists-status--empty">
-          <p>По запросу «{query.trim()}» ничего не найдено.</p>
-          <button type="button" className="lists-retry" onClick={() => setQuery('')}>
-            Сбросить поиск
+          <p>
+            {query.trim()
+              ? `По запросу «${query.trim()}» ничего не найдено.`
+              : 'Среди списков с такой видимостью ничего не нашлось.'}
+          </p>
+          <button type="button" className="lists-retry" onClick={resetNarrowing}>
+            Сбросить фильтры
           </button>
         </div>
       )}
@@ -349,8 +400,8 @@ function ListsPage() {
       {!mineLocked && visibleLists.length > 0 && (
         <>
           <p className="lists-count" aria-live="polite">
-            {query.trim()
-              ? `Найдено: ${visibleLists.length}`
+            {hasNarrowing
+              ? `Показано: ${visibleLists.length} из ${lists.length}`
               : `${lists.length} ${lists.length === 1 ? 'список' : lists.length >= 2 && lists.length <= 4 ? 'списка' : 'списков'}`}
           </p>
           <div className="lists-grid">
