@@ -5,12 +5,13 @@ import api from '../../api/client';
 import { queryKeys } from '../../api/queryKeys';
 import { getErrorMessage } from '../../utils/apiError';
 import { openLoginPrompt } from '../../utils/authPrompt';
-import { filterAndSortLists } from '../../utils/lists';
+import { filterAndSortLists, listId } from '../../utils/lists';
 import useCurrentUser from '../../hooks/useCurrentUser';
 import { useNotification } from '../../context/NotificationContext';
 import Seo from '../../components/Seo/Seo';
 import ListCard from '../../components/ListCard/ListCard';
 import CustomSelect from '../../components/CustomSelect/CustomSelect';
+import AddFilmsModal from './components/AddFilmsModal/AddFilmsModal';
 import './ListsPage.css';
 
 const TABS = [
@@ -75,6 +76,8 @@ function ListsPage() {
   const [isOfficial, setIsOfficial] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
+  // Список, в который добавляем фильмы из каталога (только свои, canEdit).
+  const [addTarget, setAddTarget] = useState(null);
 
   const mineLocked = tab === 'mine' && !user && !userLoading;
 
@@ -120,6 +123,20 @@ function ListsPage() {
     }
     setCreating(true);
     setFormError('');
+  };
+
+  // Закрытие быстрого добавления: если что-то добавили, обновляем каталог
+  // и кэш самого списка, чтобы обложка и счётчик сразу показали изменения.
+  const closeAdd = (list, didAdd) => {
+    setAddTarget(null);
+    if (!didAdd) return;
+    const id = listId(list);
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['lists'] }),
+      queryClient.invalidateQueries({ queryKey: ['listsFeatured'] }),
+      queryClient.invalidateQueries({ queryKey: ['listsOfficial'] }),
+      id ? queryClient.invalidateQueries({ queryKey: queryKeys.list(id) }) : Promise.resolve()
+    ]);
   };
 
   const submit = async event => {
@@ -180,7 +197,7 @@ function ListsPage() {
       <div className="lists-status lists-status--empty">
         <p>
           {isMine
-            ? 'У вас пока нет списков. Соберите первый — фильмы добавляются со страницы фильма.'
+            ? 'У вас пока нет списков. Соберите первый — потом фильмы можно будет добавлять прямо с его карточки.'
             : 'Списков пока нет. Создайте первый.'}
         </p>
         <button type="button" className="lists-create-btn" onClick={openCreate}>
@@ -204,8 +221,9 @@ function ListsPage() {
           <h1 className="lists-title">Списки фильмов</h1>
           <p className="lists-lead">
             Списки — это подборки фильмов. Свои подборки живут во вкладке
-            «Мои списки», а на странице любого фильма есть кнопка «В список».
-            Официальные подборки команды — в разделе{' '}
+            «Мои списки»: фильмы в них удобно добавлять прямо из каталога —
+            кнопкой «+ Фильм» на карточке. Официальные подборки команды — в
+            разделе{' '}
             <Link to="/editorial" className="lists-lead-link">«От редакции»</Link>.
           </p>
         </div>
@@ -363,9 +381,12 @@ function ListsPage() {
         <div className="lists-grid lists-grid--skeleton" aria-hidden="true">
           {[0, 1, 2].map(item => (
             <div className="lists-skeleton" key={item}>
-              <span className="lists-skeleton-line lists-skeleton-line--title" />
-              <span className="lists-skeleton-line" />
-              <span className="lists-skeleton-line lists-skeleton-line--short" />
+              <span className="lists-skeleton-gallery" />
+              <span className="lists-skeleton-body">
+                <span className="lists-skeleton-line lists-skeleton-line--title" />
+                <span className="lists-skeleton-line" />
+                <span className="lists-skeleton-line lists-skeleton-line--short" />
+              </span>
             </div>
           ))}
         </div>
@@ -405,9 +426,19 @@ function ListsPage() {
               : `${lists.length} ${lists.length === 1 ? 'список' : lists.length >= 2 && lists.length <= 4 ? 'списка' : 'списков'}`}
           </p>
           <div className="lists-grid">
-            {visibleLists.map(list => <ListCard key={list._id || list.id} list={list} />)}
+            {visibleLists.map(list => (
+              <ListCard
+                key={list._id || list.id}
+                list={list}
+                onAdd={list.canEdit ? setAddTarget : undefined}
+              />
+            ))}
           </div>
         </>
+      )}
+
+      {addTarget && (
+        <AddFilmsModal list={addTarget} onClose={didAdd => closeAdd(addTarget, didAdd)} />
       )}
     </div>
   );

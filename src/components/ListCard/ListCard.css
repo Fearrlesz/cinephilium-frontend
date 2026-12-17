@@ -1,11 +1,178 @@
+/* Карточка списка: сверху лента из первых четырёх постеров с нарастающим
+   затемнением, снизу — название, описание и мета. Плоская поверхность:
+   только рамка, токены и opacity-переходы. */
+
 .list-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
+  overflow: hidden;
   border: 1px solid var(--line);
   border-radius: var(--r-md);
   background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease);
+}
+
+.list-card:hover,
+.list-card:focus-within {
+  border-color: var(--line-strong);
+}
+
+/* ── Галерея постеров ────────────────────────────────────── */
+
+.list-card-gallery {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 7;
+  min-height: 120px;
+  overflow: hidden;
+  background: var(--void);
+  text-decoration: none;
+}
+
+.list-card-gallery-track {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--line-faint);
+}
+
+.list-card-poster {
+  position: relative;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--surface-2);
+}
+
+.list-card-poster .poster-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.list-card-poster.is-empty {
+  background:
+    linear-gradient(
+      180deg,
+      var(--surface-2) 0%,
+      var(--surface) 100%
+    );
+}
+
+/* Нарастающее затемнение: каждый следующий постер темнее предыдущего. */
+.list-card-poster-shade {
+  position: absolute;
+  inset: 0;
+  background: var(--void);
+  opacity: 0.05;
+  transition: opacity var(--dur-mid) var(--ease);
+}
+
+.list-card-poster[data-slot='1'] .list-card-poster-shade {
+  opacity: 0.17;
+}
+
+.list-card-poster[data-slot='2'] .list-card-poster-shade {
+  opacity: 0.31;
+}
+
+.list-card-poster[data-slot='3'] .list-card-poster-shade {
+  opacity: 0.47;
+}
+
+/* Постер без картинки (нет posterPath): хотя бы название на цвете плейсхолдера. */
+.list-card-poster-title {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 8px;
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Мягкий уход ленты в поверхность карточки снизу. */
+.list-card-gallery-fade {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 7, 9, 0.16) 0%,
+    rgba(10, 7, 9, 0) 30%,
+    rgba(30, 21, 27, 0.32) 68%,
+    var(--surface) 100%
+  );
+}
+
+.list-card-badges {
+  position: absolute;
+  z-index: 2;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  pointer-events: none;
+}
+
+/* На постере статусные плашки получают тёмную подложку, чтобы читаться
+   на любом кадре; цвет текста и рамки остаётся из ListBadge. */
+.list-card-badges .list-flag,
+.list-card-badge {
+  background: rgba(10, 7, 9, 0.72);
+}
+
+.list-card-badge {
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  padding: 3px 10px;
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.list-card-gallery-count {
+  position: absolute;
+  z-index: 2;
+  right: 10px;
+  bottom: 10px;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 100px;
+  background: rgba(10, 7, 9, 0.72);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+/* ── Тело карточки ───────────────────────────────────────── */
+
+.list-card-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
 }
 
 .list-card-head {
@@ -19,68 +186,98 @@
 .list-card-title {
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 600;
   letter-spacing: -0.01em;
   line-height: 1.25;
   text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
 }
 
 .list-card-title:hover {
   color: var(--azure-bright);
 }
 
-.list-card-badges {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.list-card-badge {
-  border: 1px solid var(--line);
-  border-radius: 100px;
-  padding: 2px 8px;
-  color: var(--ink-faint);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.09em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
 .list-card-desc {
   margin: 0;
   color: var(--ink-muted);
   font-family: var(--sans);
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.55;
   display: -webkit-box;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
 .list-card-foot {
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   margin-top: auto;
-  padding-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-faint);
 }
 
 .list-card-meta {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 12px;
+  gap: 6px 10px;
   min-width: 0;
   color: var(--ink-faint);
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.list-card-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-left: auto;
+}
+
+.list-card-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--azure-line);
+  border-radius: 100px;
+  padding: 4px 10px;
+  background: var(--azure-soft);
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    border-color var(--dur-fast) var(--ease),
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
+}
+
+.list-card-add:hover {
+  border-color: var(--azure-bright);
+  color: var(--ink);
+}
+
+.list-card-add:focus-visible,
+.list-card-open:focus-visible,
+.list-card-title:focus-visible,
+.list-card-gallery:focus-visible {
+  outline: 2px solid var(--azure-bright);
+  outline-offset: 2px;
+}
+
+.list-card-gallery:focus-visible {
+  outline-offset: -2px;
 }
 
 .list-card-open {
@@ -140,13 +337,27 @@
   font-size: 12px;
   letter-spacing: 0;
   text-transform: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.list-card-count,
-.list-card-edit {
-  color: var(--ink-faint);
+@media (max-width: 520px) {
+  .list-card-gallery {
+    aspect-ratio: 16 / 8;
+  }
+
+  .list-card-body {
+    padding: 12px 14px 14px;
+  }
 }
 
-.list-card-edit {
-  color: var(--azure-bright);
+@media (prefers-reduced-motion: reduce) {
+  .list-card,
+  .list-card-title,
+  .list-card-add,
+  .list-card-open,
+  .list-card-poster-shade {
+    transition: none;
+  }
 }

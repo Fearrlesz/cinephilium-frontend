@@ -1,0 +1,215 @@
+/* ============================================================
+   «ДОБАВИТЬ ФИЛЬМЫ» ИЗ КАТАЛОГА СПИСКОВ
+   Оверлей и .modal-close общие (App.css), здесь только диалог,
+   пикер, список добавленного и подвал.
+   ============================================================ */
+
+.add-films-overlay {
+  padding: 24px;
+}
+
+.add-films-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 520px;
+  max-height: 88vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 24px 22px 18px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--sans);
+}
+
+.add-films-modal::-webkit-scrollbar {
+  width: 4px;
+}
+
+.add-films-modal::-webkit-scrollbar-thumb {
+  border-radius: 4px;
+  background: var(--line-strong);
+}
+
+.add-films-head {
+  padding-right: 34px;
+}
+
+.add-films-kicker {
+  margin: 0 0 6px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.add-films-title {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.add-films-sub {
+  margin: 6px 0 0;
+  color: var(--ink-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.add-films-picker {
+  margin-top: 18px;
+}
+
+/* ── Добавленные сейчас ──────────────────────────────────── */
+
+.add-films-added {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.add-films-added-title {
+  margin: 0 0 8px;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.add-films-added-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.add-films-added-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--void);
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+
+.add-films-added-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--azure-line);
+  border-radius: 50%;
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1;
+}
+
+.add-films-added-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.add-films-added-year {
+  flex: none;
+  margin-left: auto;
+  color: var(--ink-faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+/* ── Подвал ──────────────────────────────────────────────── */
+
+.add-films-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-faint);
+}
+
+.add-films-open {
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.add-films-open:hover {
+  color: var(--ink);
+}
+
+.add-films-done {
+  border: 1px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease);
+}
+
+.add-films-done:hover {
+  border-color: var(--azure-bright);
+  color: var(--ink);
+}
+
+.add-films-open:focus-visible,
+.add-films-done:focus-visible {
+  outline: 2px solid var(--azure-bright);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .add-films-overlay {
+    padding: 12px;
+  }
+
+  .add-films-modal {
+    padding: 20px 16px 16px;
+  }
+
+  .add-films-foot {
+    align-items: stretch;
+    flex-direction: column-reverse;
+  }
+
+  .add-films-done {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .add-films-done {
+    transition: none;
+  }
+}
