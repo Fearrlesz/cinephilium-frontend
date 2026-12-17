@@ -2,6 +2,7 @@ import {
   MAX_IMPORT_BYTES,
   applySummaryItems,
   canRetryPreview,
+  decodeCsvBuffer,
   formatBytes,
   isCsvFile,
   previewSummaryItems,
@@ -46,6 +47,28 @@ test('статусы и причины переводятся на русски�
   expect(reasonLabel('tmdb_unavailable')).toBe('TMDB временно недоступен');
   expect(reasonLabel('')).toBe('');
   expect(reasonLabel('custom_reason')).toBe('custom_reason');
+});
+
+test('CSV в UTF-8, UTF-16 и Windows-1251 декодируется в читаемую кириллицу', () => {
+  // «Фильм» в UTF-8: D0 A4 D0 B8 D0 BB D1 8C D0 BC.
+  const utf8 = new Uint8Array([
+    0xef, 0xbb, 0xbf,
+    0x46, 0x69, 0x6c, 0x6d, 0x2c,
+    0xd0, 0xa4, 0xd0, 0xb8, 0xd0, 0xbb, 0xd1, 0x8c, 0xd0, 0xbc
+  ]);
+  expect(decodeCsvBuffer(utf8)).toBe('Film,Фильм');
+
+  // «Фильм» в Windows-1251: D4 E8 EB FC EC.
+  const cp1251 = new Uint8Array([0x46, 0x69, 0x6c, 0x6d, 0x2c, 0xd4, 0xe8, 0xeb, 0xfc, 0xec]);
+  expect(decodeCsvBuffer(cp1251)).toBe('Film,Фильм');
+
+  // «Фильм» в UTF-16LE с BOM: 24 04 38 04 3B 04 4C 04 3C 04.
+  const utf16le = new Uint8Array([
+    0xff, 0xfe,
+    0x46, 0x00, 0x69, 0x00, 0x6c, 0x00, 0x6d, 0x00, 0x2c, 0x00,
+    0x24, 0x04, 0x38, 0x04, 0x3b, 0x04, 0x4c, 0x04, 0x3c, 0x04
+  ]);
+  expect(decodeCsvBuffer(utf16le)).toBe('Film,Фильм');
 });
 
 test('тон статуса отделяет успех, создание и ошибку', () => {

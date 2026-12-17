@@ -5,6 +5,7 @@ import useModal from '../../hooks/useModal';
 import {
   applySummaryItems,
   canRetryPreview,
+  decodeCsvBuffer,
   formatBytes,
   previewSummaryItems,
   reasonLabel,
@@ -19,14 +20,18 @@ import './ListImportModal.css';
 const IMPORT_REQUEST = { timeout: 300000 };
 const CANCEL_REQUEST = { timeout: 15000 };
 
-function readFileText(file) {
+async function readFileText(file) {
+  if (typeof file.arrayBuffer === 'function') {
+    return decodeCsvBuffer(await file.arrayBuffer());
+  }
   if (typeof file.text === 'function') return file.text();
-  return new Promise((resolve, reject) => {
+  const buffer = await new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onload = () => resolve(reader.result);
     reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
-    reader.readAsText(file, 'utf-8');
+    reader.readAsArrayBuffer(file);
   });
+  return decodeCsvBuffer(buffer);
 }
 
 function SummaryGrid({ items }) {

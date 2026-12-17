@@ -135,6 +135,7 @@ function ListsPage() {
       queryClient.invalidateQueries({ queryKey: ['lists'] }),
       queryClient.invalidateQueries({ queryKey: ['listsFeatured'] }),
       queryClient.invalidateQueries({ queryKey: ['listsOfficial'] }),
+      queryClient.invalidateQueries({ queryKey: ['filmLists'] }),
       id ? queryClient.invalidateQueries({ queryKey: queryKeys.list(id) }) : Promise.resolve()
     ]);
   };

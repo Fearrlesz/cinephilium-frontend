@@ -74,7 +74,7 @@ function ListCard({ list, onAdd }) {
                     posterColor={film.posterColor}
                     alt=""
                     size="w342"
-                    sizes="(max-width: 640px) 46vw, 240px"
+                    sizes="(max-width: 640px) 24vw, 96px"
                     width={300}
                     height={450}
                   />
