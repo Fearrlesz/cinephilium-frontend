@@ -647,6 +647,25 @@
   letter-spacing: 0.04em;
 }
 
+.profile-review-reason {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-left: 2px solid var(--danger-line);
+  background: var(--danger-soft);
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.profile-review-reason span {
+  color: var(--danger);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .profile-review-text {
   margin: 12px 0 0;
   color: var(--ink-soft);

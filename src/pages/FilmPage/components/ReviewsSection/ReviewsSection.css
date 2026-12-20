@@ -97,6 +97,37 @@
   margin-bottom: 12px;
 }
 
+.review-rules {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 2px solid var(--azure-line);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+
+.review-rules-title {
+  margin: 0 0 6px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.review-rules-list {
+  margin: 0;
+  padding: 0 0 0 16px;
+  color: var(--ink-muted);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.review-rules-list li + li {
+  margin-top: 2px;
+}
+
 .review-error {
   margin: 14px 0 0;
   padding-left: 10px;

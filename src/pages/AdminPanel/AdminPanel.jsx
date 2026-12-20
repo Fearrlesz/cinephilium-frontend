@@ -12,11 +12,38 @@ const INVITE_STATUS_LABELS = {
   revoked: 'отозван'
 };
 
+const REJECT_REASON_PRESETS = [
+  'Мат и оскорбления',
+  'Спойлер без пометки',
+  'Политика и запрещённые темы',
+  'Расизм и разжигание вражды',
+  'Не по теме / слишком общие слова'
+];
+
+const MIN_REVIEW_TEXT = 350;
+
+function formatReviewDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleString('ru-RU', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}
+
 function AdminPanel() {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
   const [pendingComments, setPendingComments] = useState([]);
   const [pendingReviews, setPendingReviews] = useState([]);
+  const [editingReviewId, setEditingReviewId] = useState(null);
+  const [editReviewDraft, setEditReviewDraft] = useState({ title: '', text: '', isSpoiler: false });
+  const [rejectingReviewId, setRejectingReviewId] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
+  const [reviewBusyId, setReviewBusyId] = useState(null);
   const [invites, setInvites] = useState([]);
   const [inviteQuantity, setInviteQuantity] = useState(1);
   const [inviteNote, setInviteNote] = useState('');
@@ -93,23 +120,127 @@ function AdminPanel() {
     }
   };
 
+  const cancelEditReview = () => {
+    setEditingReviewId(null);
+    setEditReviewDraft({ title: '', text: '', isSpoiler: false });
+  };
+
+  const startEditReview = (review) => {
+    setEditingReviewId(review._id);
+    setEditReviewDraft({
+      title: review.title || '',
+      text: review.text || '',
+      isSpoiler: Boolean(review.isSpoiler)
+    });
+    setRejectingReviewId(null);
+    setRejectReason('');
+  };
+
   const approveReview = async (id) => {
     try {
+      setReviewBusyId(id);
       await api.put(`/admin/reviews/${id}/approve`);
       setPendingReviews(prev => prev.filter(r => r._id !== id));
+      if (editingReviewId === id) cancelEditReview();
+      if (rejectingReviewId === id) {
+        setRejectingReviewId(null);
+        setRejectReason('');
+      }
       showNotification({ title: 'Одобрено', message: 'Рецензия опубликована', type: 'success' });
     } catch (err) {
-      showNotification({ title: 'Ошибка', message: err.response?.data?.error || 'Не удалось одобрить рецензию', type: 'error' });
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось одобрить рецензию', type: 'error' });
+    } finally {
+      setReviewBusyId(null);
     }
   };
 
-  const rejectReview = async (id) => {
+  const saveReviewEdit = async (review) => {
+    const title = editReviewDraft.title.trim();
+    const text = editReviewDraft.text.trim();
+
+    if (!title) {
+      showNotification({ title: 'Проверьте заголовок', message: 'Заголовок не может быть пустым', type: 'error' });
+      return;
+    }
+    if (text.length < MIN_REVIEW_TEXT) {
+      showNotification({
+        title: 'Слишком короткий текст',
+        message: `Нужно минимум ${MIN_REVIEW_TEXT} символов — сейчас ${text.length}`,
+        type: 'error'
+      });
+      return;
+    }
+
     try {
-      await api.put(`/admin/reviews/${id}/reject`);
-      setPendingReviews(prev => prev.filter(r => r._id !== id));
-      showNotification({ title: 'Отклонено', message: 'Рецензия отклонена', type: 'info' });
+      setReviewBusyId(review._id);
+      const response = await api.patch(`/admin/reviews/${review._id}`, {
+        title,
+        text,
+        isSpoiler: Boolean(editReviewDraft.isSpoiler)
+      });
+      setPendingReviews(prev => prev.map(item => (
+        item._id === review._id ? { ...item, ...response.data } : item
+      )));
+      cancelEditReview();
+      showNotification({ title: 'Рецензия обновлена', message: 'Правки сохранены, статус не изменён', type: 'success' });
     } catch (err) {
-      showNotification({ title: 'Ошибка', message: err.response?.data?.error || 'Не удалось отклонить рецензию', type: 'error' });
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось сохранить правки', type: 'error' });
+    } finally {
+      setReviewBusyId(null);
+    }
+  };
+
+  const toggleReviewSpoiler = async (review) => {
+    const next = !review.isSpoiler;
+    try {
+      setReviewBusyId(review._id);
+      const response = await api.patch(`/admin/reviews/${review._id}`, { isSpoiler: next });
+      setPendingReviews(prev => prev.map(item => (
+        item._id === review._id ? { ...item, ...response.data } : item
+      )));
+      showNotification({
+        title: next ? 'Помечено спойлером' : 'Пометка снята',
+        message: next ? 'Текст рецензии скроется под плашкой' : 'Рецензия снова показывается целиком',
+        type: 'info'
+      });
+    } catch (err) {
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось изменить пометку спойлера', type: 'error' });
+    } finally {
+      setReviewBusyId(null);
+    }
+  };
+
+  const startRejectReview = (review) => {
+    setRejectingReviewId(review._id);
+    setRejectReason('');
+    cancelEditReview();
+  };
+
+  const cancelRejectReview = () => {
+    setRejectingReviewId(null);
+    setRejectReason('');
+  };
+
+  const confirmRejectReview = async (id) => {
+    const reason = rejectReason.trim();
+    if (reason.length > 500) {
+      showNotification({ title: 'Слишком длинная причина', message: 'Максимум 500 символов', type: 'error' });
+      return;
+    }
+    try {
+      setReviewBusyId(id);
+      await api.put(`/admin/reviews/${id}/reject`, { reason });
+      setPendingReviews(prev => prev.filter(r => r._id !== id));
+      cancelRejectReview();
+      showNotification({
+        title: 'Отклонено',
+        message: reason ? 'Автор увидит причину в профиле' : 'Рецензия отклонена',
+        type: 'info'
+      });
+    } catch (err) {
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось отклонить рецензию', type: 'error' });
+    } finally {
+      setReviewBusyId(null);
     }
   };
 
@@ -515,29 +646,219 @@ function AdminPanel() {
         )}
       </div>
 
-      <div className="admin-section glass-card">
-        <h2> Рецензии на модерации ({pendingReviews.length})</h2>
+      <section className="admin-section admin-reviews-section glass-card">
+        <div className="admin-review-headline">
+          <div>
+            <p className="admin-section-kicker">Приём рецензий</p>
+            <h2>
+              Рецензии на модерации
+              <span className="admin-count-badge">{pendingReviews.length}</span>
+            </h2>
+            <p className="admin-hint">
+              Прочитайте текст, исправьте мат или опечатки, отметьте спойлер.
+              При отклонении укажите причину — она сохранится и будет видна автору в профиле.
+            </p>
+          </div>
+          <p className="admin-review-reminder">
+            Без мата и оскорблений · без политики и запрещённых тем ·
+            спойлеры — плашкой
+          </p>
+        </div>
+
         {pendingReviews.length === 0 ? (
-          <p className="admin-empty">Нет рецензий для проверки</p>
+          <div className="admin-review-empty">
+            <span className="admin-review-empty-mark" aria-hidden="true">✓</span>
+            <p>Очередь пуста — новых рецензий на проверке нет</p>
+          </div>
         ) : (
-          <div className="admin-list">
-            {pendingReviews.map(r => (
-              <div key={r._id} className="admin-item">
-                <div className="admin-item-header">
-                  <span className="admin-item-author"> {r.userId?.nickname || 'Пользователь'}</span>
-                  <span className="admin-item-film"> {r.filmId?.title || 'Фильм'}</span>
-                </div>
-                <h4 className="admin-item-title">{r.title}</h4>
-                <p className="admin-item-text">{r.text}</p>
-                <div className="admin-item-actions">
-                  <button className="btn-approve" onClick={() => approveReview(r._id)}> Одобрить</button>
-                  <button className="btn-reject" onClick={() => rejectReview(r._id)}> Отклонить</button>
-                </div>
-              </div>
-            ))}
+          <div className="admin-review-list">
+            {pendingReviews.map(review => {
+              const author = review.userId || {};
+              const film = review.filmId || {};
+              const nickname = author.nickname || 'Пользователь';
+              const initial = nickname.charAt(0).toUpperCase();
+              const isEditing = editingReviewId === review._id;
+              const isRejecting = rejectingReviewId === review._id;
+              const isBusy = reviewBusyId === review._id;
+              const draft = isEditing ? editReviewDraft : null;
+              const draftTextLength = draft?.text?.trim().length || 0;
+              const draftCanSave = Boolean(draft?.title?.trim()) && draftTextLength >= MIN_REVIEW_TEXT;
+
+              return (
+                <article
+                  key={review._id}
+                  className={`admin-review-card${isEditing ? ' is-editing' : ''}${isRejecting ? ' is-rejecting' : ''}`}
+                >
+                  <header className="admin-review-card-head">
+                    <span className="admin-review-avatar" aria-hidden="true">{initial}</span>
+                    <div className="admin-review-id">
+                      <span className="admin-review-author">{nickname}</span>
+                      <span className="admin-review-sub">
+                        {film.title || 'Фильм'}
+                        {film.year ? ` · ${film.year}` : ''}
+                        {review.createdAt ? ` · ${formatReviewDate(review.createdAt)}` : ''}
+                      </span>
+                    </div>
+                    <div className="admin-review-flags">
+                      {review.isSpoiler && (
+                        <span className="admin-flag admin-flag-spoiler">Спойлер</span>
+                      )}
+                      <span className="admin-flag admin-flag-pending">На модерации</span>
+                    </div>
+                  </header>
+
+                  {isEditing ? (
+                    <div className="admin-review-editor">
+                      <label className="admin-field">
+                        <span className="admin-field-label">Заголовок</span>
+                        <input
+                          type="text"
+                          value={editReviewDraft.title}
+                          maxLength={100}
+                          onChange={event => setEditReviewDraft(prev => ({ ...prev, title: event.target.value }))}
+                        />
+                      </label>
+
+                      <label className="admin-field">
+                        <span className="admin-field-label">Текст рецензии</span>
+                        <textarea
+                          rows={10}
+                          value={editReviewDraft.text}
+                          maxLength={15000}
+                          onChange={event => setEditReviewDraft(prev => ({ ...prev, text: event.target.value }))}
+                        />
+                        <span className={`admin-field-hint${draftTextLength < MIN_REVIEW_TEXT ? ' is-warning' : ''}`}>
+                          {draftTextLength} / 15000 · минимум {MIN_REVIEW_TEXT} символов
+                        </span>
+                      </label>
+
+                      <label className="admin-spoiler-toggle" htmlFor={`admin-review-spoiler-${review._id}`}>
+                        <input
+                          id={`admin-review-spoiler-${review._id}`}
+                          type="checkbox"
+                          checked={editReviewDraft.isSpoiler}
+                          onChange={event => setEditReviewDraft(prev => ({ ...prev, isSpoiler: event.target.checked }))}
+                        />
+                        <span>Содержит спойлеры — скрыть текст под плашкой</span>
+                      </label>
+
+                      <div className="admin-review-editor-actions">
+                        <button
+                          type="button"
+                          className="btn-approve"
+                          onClick={() => saveReviewEdit(review)}
+                          disabled={isBusy || !draftCanSave}
+                        >
+                          {isBusy ? 'Сохранение…' : 'Сохранить правки'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-reject"
+                          onClick={cancelEditReview}
+                          disabled={isBusy}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <h3 className="admin-review-title">{review.title}</h3>
+                      <p className="admin-review-text">{review.text}</p>
+
+                      {!isRejecting && (
+                        <div className="admin-review-actions">
+                          <button
+                            type="button"
+                            className="btn-approve"
+                            onClick={() => approveReview(review._id)}
+                            disabled={isBusy}
+                          >
+                            Одобрить
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-edit"
+                            onClick={() => startEditReview(review)}
+                            disabled={isBusy}
+                          >
+                            Редактировать
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-edit"
+                            onClick={() => toggleReviewSpoiler(review)}
+                            disabled={isBusy}
+                          >
+                            {review.isSpoiler ? 'Снять спойлер' : 'Пометить спойлером'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn-reject"
+                            onClick={() => startRejectReview(review)}
+                            disabled={isBusy}
+                          >
+                            Отклонить
+                          </button>
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  {isRejecting && !isEditing && (
+                    <div className="admin-reject-panel">
+                      <p className="admin-reject-title">Почему отклоняем?</p>
+                      <p className="admin-reject-hint">
+                        Причина сохранится и будет видна автору в профиле — она поможет исправить рецензию.
+                      </p>
+                      <div className="admin-reason-presets">
+                        {REJECT_REASON_PRESETS.map(preset => (
+                          <button
+                            type="button"
+                            key={preset}
+                            className={`admin-reason-chip${rejectReason === preset ? ' is-active' : ''}`}
+                            aria-pressed={rejectReason === preset}
+                            onClick={() => setRejectReason(preset)}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        className="admin-reason-input"
+                        rows={2}
+                        maxLength={500}
+                        placeholder="Своя формулировка или выберите причину выше"
+                        value={rejectReason}
+                        onChange={event => setRejectReason(event.target.value)}
+                      />
+                      <div className="admin-reason-meta">{rejectReason.length} / 500</div>
+                      <div className="admin-review-editor-actions">
+                        <button
+                          type="button"
+                          className="btn-reject"
+                          onClick={() => confirmRejectReview(review._id)}
+                          disabled={isBusy}
+                        >
+                          {isBusy ? 'Отклонение…' : 'Отклонить рецензию'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-edit"
+                          onClick={cancelRejectReview}
+                          disabled={isBusy}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }

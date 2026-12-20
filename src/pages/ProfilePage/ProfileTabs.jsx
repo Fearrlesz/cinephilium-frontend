@@ -223,6 +223,16 @@ function RatingsTab({ userId, isOwnProfile }) {
   );
 }
 
+// Причина отклонения рецензии видна автору в его профиле — рядом со статусом.
+export function ReviewRejectionReason({ reason }) {
+  if (!reason) return null;
+  return (
+    <p className="profile-review-reason">
+      <span>Причина отклонения:</span> {reason}
+    </p>
+  );
+}
+
 function ReviewsTab({ userId, isOwnProfile }) {
   const {
     items, pagination, loading, loadingMore, error, hidden, loadMore
@@ -293,6 +303,10 @@ function ReviewsTab({ userId, isOwnProfile }) {
                 )}
                 <span>Полезно {review.likes?.length || 0}</span>
               </div>
+
+              {review.status === 'rejected' && (
+                <ReviewRejectionReason reason={review.rejectionReason} />
+              )}
 
               {review.isSpoiler ? (
                 <div className="profile-spoiler">

@@ -262,6 +262,16 @@ function ReviewsSection({
               <span className="lbl">Новая рецензия</span>
             </div>
 
+            <div className="review-rules" role="note" aria-label="Правила рецензий">
+              <p className="review-rules-title">Правила рецензий</p>
+              <ul className="review-rules-list">
+                <li>Без мата, оскорблений, расизма и разжигания вражды.</li>
+                <li>Без политики, пропаганды и запрещённых тем.</li>
+                <li>Спойлеры скрывайте галочкой «Содержит спойлеры» — текст спрячется под плашкой.</li>
+                <li>Пишите по существу: минимум 350 символов, без перехода на личности.</li>
+              </ul>
+            </div>
+
             <input
               type="text" className="review-input" placeholder="Заголовок рецензии" value={newReview.title}
               maxLength={MAX_TITLE}
@@ -300,7 +310,7 @@ function ReviewsSection({
                   setReviewError('');
                 }}
               />
-              <span>Содержит спойлеры</span>
+              <span>Содержит спойлеры — скрыть текст под плашкой</span>
             </label>
 
             <div className="review-form-foot">
