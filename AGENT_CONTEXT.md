@@ -900,6 +900,7 @@ F3 — 29/29, F4 — 40/40, F5/F6 — 19/19, F7 — 16/16, F8 — 47/47. Жив�
 | `src/components/RangeSlider/RangeSlider.jsx` | слайдер 1–10 / 0–50: нативный input, свой трек/бегунок, sticky |
 | `src/components/RangeSlider/RangeSlider.css` | `.rs*`: трек 8px, бегунок 20px, деления, без кольца на coarse |
 | `src/pages/FilmPage/components/UsersList/UsersList.jsx` | «Оценили фильм», скрытие `finalScore` для vibe |
+| `src/pages/FilmPage/components/TasteDuel/TasteDuel.jsx` | «Дуэль вкусов»: сравнение своей оценки с другим зрителем (`GET /films/:id/compare/:userId`), инфографика (кольцо совпадения, оси, 5 блоков, 15 критериев, вайб-шкала), тизеры для гостя/без оценки, модалка шаринга с OG PNG |
 | `src/pages/FilmPage/components/CommentsSection/CommentsSection.jsx` | F2: три состояния формы, 403 inline, лайк без гейта; F7: режим рецензии через `targetType`/`targetId`, пагинация, ответы одного уровня |
 | `src/pages/FilmPage/components/CommentsSection/CommentsSection.css` | F2: гейт, адаптив 480/620; F7: свёрнутый блок, ответы, pending |
 | `src/pages/FilmPage/components/ReviewsSection/ReviewsSection.jsx` | F3: full-гейт, `CriteriaModal`, спойлер, 403, 350/15000 |

@@ -22,6 +22,7 @@ import RatingSection from './components/RatingSection/RatingSection';
 import CommentsSection from './components/CommentsSection/CommentsSection';
 import ReviewsSection from './components/ReviewsSection/ReviewsSection';
 import UsersList from './components/UsersList/UsersList';
+import TasteDuel from './components/TasteDuel/TasteDuel';
 import Credits from './components/Credits/Credits';
 import SimilarFilms from '../../components/SimilarFilms/SimilarFilms';
 import FilmLists from './components/FilmLists/FilmLists';
@@ -270,6 +271,8 @@ function FilmPageContent({ id, bundle }) {
     // Оценка меняет средние — топ на главной помечаем устаревшим. Каталог не
     // трогаем: его 5-минутный кэш специально переживает возврат «назад».
     queryClient.invalidateQueries({ queryKey: ['top'] });
+    // Новая оценка меняет и дуэль вкусов (если она открыта на странице).
+    queryClient.invalidateQueries({ queryKey: ['filmDuel'] });
   };
 
   const handleLikeReview = async (reviewId) => {
@@ -446,6 +449,14 @@ function FilmPageContent({ id, bundle }) {
             error={errors.filmUsers}
             onShowUsers={() => setShowUsersModal(true)}
             onOpenRatingDetails={openRatingDetails}
+          />
+
+          <TasteDuel
+            film={film}
+            currentUser={currentUser}
+            userRating={userRating}
+            filmUsers={filmUsers}
+            onRate={scrollToRating}
           />
 
           <Credits film={film} />

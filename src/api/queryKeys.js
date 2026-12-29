@@ -59,6 +59,13 @@ export const queryKeys = {
   recommendationsGuest: ['recommendationsGuest'],
   // «Похожее» на странице фильма.
   filmSimilar: id => ['filmSimilar', String(id)],
+  // «Дуэль вкусов»: сравнение своей оценки с оценкой выбранного зрителя.
+  filmDuel: (filmId, viewerId, opponentId) => [
+    'filmDuel',
+    String(filmId),
+    String(viewerId),
+    String(opponentId)
+  ],
   // «Карта вкуса» в профиле — свои агрегаты, не публичный профиль.
   profileSummary: ['profileSummary'],
 
