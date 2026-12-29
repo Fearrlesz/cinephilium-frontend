@@ -114,10 +114,11 @@ test('дуэль вкусов: рисует инфографику двух по
   expect(text).toContain('Дуэль вкусов');
   expect(text).toContain('Зритель Б');
   expect(text).toContain('72%');
-  expect(text).toContain('Выше на 2');
+  expect(text).toContain('Выше на 20');
   expect(text).toContain('лидер — вы');
-  expect(text).toContain('8.4');
-  expect(text).toContain('6.4');
+  expect(text).toContain('84');
+  expect(text).toContain('64');
+  expect(text).toContain('/ 100');
   expect(text).toContain('Сюжет');
   expect(text).toContain('8.7');
   expect(text).toContain('метрик совпало: 0 из 16');

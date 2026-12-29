@@ -69,7 +69,9 @@ function sideModel(side, { fallbackName, isViewer = false } = {}) {
     vibe,
     technical,
     combined,
-    score: combined !== null ? combined / 10 : vibe,
+    // Комбинированный балл — 10..100, вайб — 1..10: шкалу не подменяем.
+    score: combined !== null ? combined : vibe,
+    scoreMax: combined !== null ? 100 : 10,
     grade: combined !== null ? getGrade(combined) : null
   };
 }
@@ -79,8 +81,7 @@ function leaderModel(comparison) {
   if (leader.side === 'tie') {
     return { side: 'tie', text: 'Вровень', color: 'var(--ink-soft)' };
   }
-  const isCombined = leader.basis === 'combined';
-  const diff = isCombined ? Number(leader.diff) / 10 : Number(leader.diff);
+  const diff = Number(leader.diff);
   return {
     side: leader.side,
     text: `Выше на ${formatScore(Math.abs(diff))}`,
@@ -133,7 +134,7 @@ function DuelSide({ side, align, color, comparisonBasis, hasBothFull }) {
 
       <div className="duel-side__score">
         <span className="duel-side__num">{scoreText}</span>
-        <span className="duel-side__max">/ 10</span>
+        <span className="duel-side__max">/ {side.scoreMax}</span>
       </div>
 
       <div className="duel-side__sub">
