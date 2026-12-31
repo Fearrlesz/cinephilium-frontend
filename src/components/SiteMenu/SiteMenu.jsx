@@ -108,6 +108,13 @@ function SiteMenu({ onClose }) {
                   <Link to="/profile" className="site-menu-small" onClick={onClose}>
                     Профиль{user.nickname ? ` · ${user.nickname}` : ''}
                   </Link>
+                  <Link
+                    to={`/me/year/${new Date().getFullYear()}`}
+                    className="site-menu-small"
+                    onClick={onClose}
+                  >
+                    Итоги года
+                  </Link>
                   {user.isAdmin && (
                     <Link to="/admin" className="site-menu-small" onClick={onClose}>Админка</Link>
                   )}

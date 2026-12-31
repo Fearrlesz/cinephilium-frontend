@@ -131,6 +131,14 @@ function ProfileCard({ user, isOwnProfile, onPrivacyChange, onFollowChange }) {
             <Link className="profile-achievements-link" to="?tab=achievements">
               Достижения <span className="profile-ach-count">{achievementsCount}</span>
             </Link>
+            {isOwnProfile && (
+              <Link
+                className="profile-year-link"
+                to={`/me/year/${new Date().getFullYear()}`}
+              >
+                Итоги года
+              </Link>
+            )}
           </div>
         )}
 

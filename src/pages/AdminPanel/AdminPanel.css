@@ -504,6 +504,39 @@
   padding-right: 4px;
 }
 
+.admin-year-review-word {
+  margin: 0 0 8px;
+  color: var(--ink-muted);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.admin-year-review-quote {
+  margin: 0 0 10px;
+  padding-left: 12px;
+  border-left: 2px solid var(--azure-line);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 18px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.admin-year-review-text {
+  margin: 0;
+  color: var(--ink-soft);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
 .admin-review-actions,
 .admin-review-editor-actions {
   display: flex;

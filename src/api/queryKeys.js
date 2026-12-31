@@ -69,6 +69,10 @@ export const queryKeys = {
   // «Карта вкуса» в профиле — свои агрегаты, не публичный профиль.
   profileSummary: ['profileSummary'],
 
+  // «Итоги года»: личный черновик/публикация по году и публичная страница по id.
+  yearReview: year => ['yearReview', String(year)],
+  yearReviewPublic: id => ['yearReviewPublic', String(id)],
+
   // Люди.
   person: id => ['person', String(id)],
   critic: ['critic'],

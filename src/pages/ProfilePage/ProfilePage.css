@@ -342,6 +342,22 @@
   color: var(--ink-faint);
 }
 
+.profile-year-link {
+  padding-bottom: 1px;
+  border-bottom: 1px solid var(--azure-line);
+  color: var(--azure-bright);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+
+.profile-year-link:hover {
+  color: var(--ink);
+  border-bottom-color: var(--azure);
+}
+
 /* ── Вкладки ──────────────────────────────────────────────── */
 
 .profile-tabbar {

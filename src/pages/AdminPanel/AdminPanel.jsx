@@ -39,6 +39,10 @@ function AdminPanel() {
   const [user, setUser] = useState(null);
   const [pendingComments, setPendingComments] = useState([]);
   const [pendingReviews, setPendingReviews] = useState([]);
+  const [pendingYearReviews, setPendingYearReviews] = useState([]);
+  const [rejectingYearReviewId, setRejectingYearReviewId] = useState(null);
+  const [yearReviewRejectReason, setYearReviewRejectReason] = useState('');
+  const [yearReviewBusyId, setYearReviewBusyId] = useState(null);
   const [editingReviewId, setEditingReviewId] = useState(null);
   const [editReviewDraft, setEditReviewDraft] = useState({ title: '', text: '', isSpoiler: false });
   const [rejectingReviewId, setRejectingReviewId] = useState(null);
@@ -79,9 +83,10 @@ function AdminPanel() {
         navigate('/');
         return;
       }
-      const [commentsRes, reviewsRes, invitesRes, requestsRes] = await Promise.all([
+      const [commentsRes, reviewsRes, yearReviewsRes, invitesRes, requestsRes] = await Promise.all([
         api.get('/admin/pending/comments'),
         api.get('/admin/pending/reviews'),
+        api.get('/admin/pending/year-reviews'),
         api.get('/admin/invites'),
         api.get('/admin/contact-requests')
       ]);
@@ -90,6 +95,7 @@ function AdminPanel() {
       // (20 записей); отдельный «Показать ещё» для админки — следующий шаг.
       setPendingComments(commentsRes.data?.comments || []);
       setPendingReviews(reviewsRes.data?.reviews || []);
+      setPendingYearReviews(yearReviewsRes.data?.reviews || []);
       setInvites(invitesRes.data || []);
       setContactRequests(requestsRes.data || []);
     } catch (err) {
@@ -241,6 +247,52 @@ function AdminPanel() {
       showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось отклонить рецензию', type: 'error' });
     } finally {
       setReviewBusyId(null);
+    }
+  };
+
+  const approveYearReview = async (id) => {
+    try {
+      setYearReviewBusyId(id);
+      await api.put(`/admin/year-reviews/${id}/approve`);
+      setPendingYearReviews(prev => prev.filter(item => item._id !== id));
+      if (rejectingYearReviewId === id) {
+        setRejectingYearReviewId(null);
+        setYearReviewRejectReason('');
+      }
+      showNotification({ title: 'Одобрено', message: 'Текст «После титров» появился на публичной странице', type: 'success' });
+    } catch (err) {
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось одобрить текст', type: 'error' });
+    } finally {
+      setYearReviewBusyId(null);
+    }
+  };
+
+  const startRejectYearReview = (id) => {
+    setRejectingYearReviewId(id);
+    setYearReviewRejectReason('');
+  };
+
+  const confirmRejectYearReview = async (id) => {
+    const reason = yearReviewRejectReason.trim();
+    if (reason.length > 500) {
+      showNotification({ title: 'Слишком длинная причина', message: 'Максимум 500 символов', type: 'error' });
+      return;
+    }
+    try {
+      setYearReviewBusyId(id);
+      await api.put(`/admin/year-reviews/${id}/reject`, { reason });
+      setPendingYearReviews(prev => prev.filter(item => item._id !== id));
+      setRejectingYearReviewId(null);
+      setYearReviewRejectReason('');
+      showNotification({
+        title: 'Отклонено',
+        message: reason ? 'Автор увидит причину в итогах года' : 'Текст письма отклонён',
+        type: 'info'
+      });
+    } catch (err) {
+      showNotification({ title: 'Ошибка', message: err.response?.data?.error?.message || err.response?.data?.error || 'Не удалось отклонить текст', type: 'error' });
+    } finally {
+      setYearReviewBusyId(null);
     }
   };
 
@@ -846,6 +898,146 @@ function AdminPanel() {
                           type="button"
                           className="btn-edit"
                           onClick={cancelRejectReview}
+                          disabled={isBusy}
+                        >
+                          Отмена
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section className="admin-section admin-reviews-section glass-card">
+        <div className="admin-review-headline">
+          <div>
+            <p className="admin-section-kicker">Письма «Итогов года»</p>
+            <h2>
+              Тексты «После титров» на модерации
+              <span className="admin-count-badge">{pendingYearReviews.length}</span>
+            </h2>
+            <p className="admin-hint">
+              До одобрения посторонние видят на публичной странице только слово
+              года и цифры. Письмо и цитата открываются после проверки;
+              отклонённый текст автор увидит с причиной.
+            </p>
+          </div>
+          <p className="admin-review-reminder">
+            Без мата и оскорблений · без политики и запрещённых тем · без спойлеров к финалам
+          </p>
+        </div>
+
+        {pendingYearReviews.length === 0 ? (
+          <div className="admin-review-empty">
+            <span className="admin-review-empty-mark" aria-hidden="true">✓</span>
+            <p>Очередь пуста — писем на проверке нет</p>
+          </div>
+        ) : (
+          <div className="admin-review-list">
+            {pendingYearReviews.map(review => {
+              const author = review.userId || {};
+              const nickname = author.nickname || 'Пользователь';
+              const initial = nickname.charAt(0).toUpperCase();
+              const isRejecting = rejectingYearReviewId === review._id;
+              const isBusy = yearReviewBusyId === review._id;
+              return (
+                <article
+                  key={review._id}
+                  className={`admin-review-card${isRejecting ? ' is-rejecting' : ''}`}
+                >
+                  <header className="admin-review-card-head">
+                    <span className="admin-review-avatar" aria-hidden="true">{initial}</span>
+                    <div className="admin-review-id">
+                      <span className="admin-review-author">{nickname}</span>
+                      <span className="admin-review-sub">
+                        Итоги {review.year} года
+                        {review.noteUpdatedAt ? ` · ${formatReviewDate(review.noteUpdatedAt)}` : ''}
+                      </span>
+                    </div>
+                    <div className="admin-review-flags">
+                      <span className="admin-flag admin-flag-pending">На модерации</span>
+                    </div>
+                  </header>
+
+                  {review.word && (
+                    <p className="admin-year-review-word">Слово года: {review.word}</p>
+                  )}
+                  {review.noteQuote && (
+                    <blockquote className="admin-year-review-quote">{review.noteQuote}</blockquote>
+                  )}
+                  {review.note && (
+                    <p className="admin-year-review-text">{review.note}</p>
+                  )}
+
+                  {!isRejecting && (
+                    <div className="admin-review-actions">
+                      <button
+                        type="button"
+                        className="btn-approve"
+                        onClick={() => approveYearReview(review._id)}
+                        disabled={isBusy}
+                      >
+                        Одобрить
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-reject"
+                        onClick={() => startRejectYearReview(review._id)}
+                        disabled={isBusy}
+                      >
+                        Отклонить
+                      </button>
+                    </div>
+                  )}
+
+                  {isRejecting && (
+                    <div className="admin-reject-panel">
+                      <p className="admin-reject-title">Почему отклоняем?</p>
+                      <p className="admin-reject-hint">
+                        Причина сохранится и будет видна автору в итогах года — она поможет исправить текст.
+                      </p>
+                      <div className="admin-reason-presets">
+                        {REJECT_REASON_PRESETS.map(preset => (
+                          <button
+                            type="button"
+                            key={preset}
+                            className={`admin-reason-chip${yearReviewRejectReason === preset ? ' is-active' : ''}`}
+                            aria-pressed={yearReviewRejectReason === preset}
+                            onClick={() => setYearReviewRejectReason(preset)}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                      </div>
+                      <textarea
+                        className="admin-reason-input"
+                        rows={2}
+                        maxLength={500}
+                        placeholder="Своя формулировка или выберите причину выше"
+                        value={yearReviewRejectReason}
+                        onChange={event => setYearReviewRejectReason(event.target.value)}
+                      />
+                      <div className="admin-reason-meta">{yearReviewRejectReason.length} / 500</div>
+                      <div className="admin-review-editor-actions">
+                        <button
+                          type="button"
+                          className="btn-reject"
+                          onClick={() => confirmRejectYearReview(review._id)}
+                          disabled={isBusy}
+                        >
+                          {isBusy ? 'Отклонение…' : 'Отклонить текст'}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-edit"
+                          onClick={() => {
+                            setRejectingYearReviewId(null);
+                            setYearReviewRejectReason('');
+                          }}
                           disabled={isBusy}
                         >
                           Отмена

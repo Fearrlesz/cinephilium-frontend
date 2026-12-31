@@ -66,6 +66,23 @@ function buildTrail(pathname) {
     };
   }
 
+  if (pathname.startsWith('/me/year/')) {
+    return {
+      parent: '/profile',
+      crumbs: [
+        { label: 'Профиль', to: '/profile' },
+        { label: 'Итоги года' }
+      ]
+    };
+  }
+
+  if (pathname.startsWith('/year-review/')) {
+    return {
+      parent: '/',
+      crumbs: [{ label: 'Итоги года' }]
+    };
+  }
+
   if (pathname.startsWith('/user/')) {
     return {
       parent: '/top',

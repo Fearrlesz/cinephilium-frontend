@@ -23,6 +23,8 @@ import ListsPage from './pages/ListsPage/ListsPage';
 import ListPage from './pages/ListPage/ListPage';
 import EditorialPage from './pages/EditorialPage/EditorialPage';
 import NotFoundPage from './pages/NotFoundPage/NotFoundPage';
+import YearReviewPage from './pages/YearReviewPage/YearReviewPage';
+import YearReviewPublicPage from './pages/YearReviewPage/YearReviewPublicPage';
 import SiteLayout from './components/SiteLayout/SiteLayout';
 import AuthLayout from './components/AuthLayout/AuthLayout';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
@@ -101,6 +103,8 @@ function App() {
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/privacy" element={<PrivacyPage />} />
               <Route path="/profile" element={<ProfilePage />} />
+              <Route path="/me/year/:year" element={<YearReviewPage />} />
+              <Route path="/year-review/:id" element={<YearReviewPublicPage />} />
               <Route path="/user/:id" element={<UserProfilePage />} />
               <Route
                 path="/person/:id"

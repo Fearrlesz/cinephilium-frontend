@@ -153,6 +153,53 @@ test('редактирование: заголовок, текст и флаг �
   unmount();
 });
 
+test('письма «Итогов года»: очередь показывает текст и отправляет одобрение', async () => {
+  const baseGet = api.get.getMockImplementation();
+  api.get.mockImplementation(url => {
+    if (url === '/admin/pending/year-reviews') {
+      return Promise.resolve({
+        data: {
+          reviews: [
+            {
+              _id: 'yr-1',
+              year: 2026,
+              word: 'Осмысление',
+              noteQuote: 'Год, который всё поменял',
+              note: 'После титров осталось эхо.',
+              noteStatus: 'pending',
+              noteUpdatedAt: '2026-12-20T10:00:00.000Z',
+              userId: { _id: 'u1', nickname: 'viewer' }
+            }
+          ],
+          pagination: {}
+        }
+      });
+    }
+    return baseGet(url);
+  });
+
+  const { container, unmount } = await mountPanel();
+  const sections = container.querySelectorAll('section.admin-reviews-section');
+  const yearSection = sections[sections.length - 1];
+
+  expect(yearSection.textContent).toContain('Итоги 2026 года');
+  expect(yearSection.textContent).toContain('Слово года: Осмысление');
+  expect(yearSection.textContent).toContain('Год, который всё поменял');
+  expect(yearSection.textContent).toContain('После титров осталось эхо.');
+
+  await act(async () => {
+    const approve = [...yearSection.querySelectorAll('button')]
+      .find(button => button.textContent.trim() === 'Одобрить');
+    approve.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve, 20));
+  });
+
+  expect(api.put).toHaveBeenCalledWith('/admin/year-reviews/yr-1/approve');
+  expect(yearSection.textContent).toContain('Очередь пуста');
+
+  unmount();
+});
+
 test('отклонение: причина из пресета уходит в PUT и карточка исчезает', async () => {
   const { container, unmount } = await mountPanel();
 
