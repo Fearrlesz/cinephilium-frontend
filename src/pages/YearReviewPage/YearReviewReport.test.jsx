@@ -167,6 +167,32 @@ test('скрытое на модерации письмо не показыва�
   expect(html).not.toContain('После титров');
 });
 
+test('в карточке «Люди года» один и тот же фильм не повторяется', () => {
+  const second = { ...film, filmId: 'f2', title: 'Второй фильм' };
+  const html = renderReport({
+    snapshot: {
+      ...snapshot,
+      filmOfYear: null,
+      podium: [],
+      topFilms: [],
+      genreOfYear: null,
+      era: null,
+      categories: {},
+      noHeart: null,
+      people: [
+        { key: 'p1', name: 'Первый человек', role: 'режиссёр', count: 2, averageCombined: 90, films: [film, second] },
+        { key: 'p2', name: 'Второй человек', role: 'актёр', count: 1, averageCombined: 80, films: [film, second] },
+        { key: 'p3', name: 'Третий человек', role: 'актёр', count: 1, averageCombined: 70, films: [film] }
+      ]
+    }
+  });
+  expect((html.match(/class="yr-poster-tile"/g) || []).length).toBe(2);
+  expect(html).toContain('Первый человек');
+  expect(html).toContain('Второй человек');
+  expect(html).toContain('Второй фильм');
+  expect(html).not.toContain('Третий человек');
+});
+
 test('редкость показывается и на маленькой базе участников', () => {
   const html = renderReport({
     snapshot: {

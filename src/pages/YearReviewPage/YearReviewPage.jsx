@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import Seo from '../../components/Seo/Seo';
@@ -18,7 +18,8 @@ import {
   displayWord,
   formatCount,
   isIntegerYear,
-  pluralRu
+  pluralRu,
+  resolveShareUrl
 } from './yearReviewUtils';
 import './YearReviewPage.css';
 
@@ -76,6 +77,9 @@ function YearReviewPage() {
   const [publishing, setPublishing] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [actionError, setActionError] = useState('');
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState('');
+  const drawerRef = useRef(null);
 
   useEffect(() => {
     if (!savedText) return;
@@ -142,6 +146,45 @@ function YearReviewPage() {
     } finally {
       setPublishing(false);
     }
+  };
+
+  const handleShare = async () => {
+    const shareUrl = resolveShareUrl(data?.share);
+    if (!shareUrl) return;
+    const payload = {
+      title: `Мои итоги ${year} года в кино`,
+      text: `Мой год в кино — ${displayWord(data?.word)}`,
+      url: shareUrl
+    };
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+        await navigator.share(payload);
+        return;
+      }
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(shareUrl);
+        setShareFeedback('Ссылка скопирована');
+        window.setTimeout(() => setShareFeedback(''), 2500);
+        return;
+      }
+      throw new Error('Clipboard unavailable');
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      setShareFeedback('Не удалось скопировать — ссылка в редакторе');
+    }
+  };
+
+  const handleOpenPublish = () => {
+    setEditorOpen(true);
+    window.requestAnimationFrame(() => {
+      const reduce = Boolean(
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
+      drawerRef.current?.scrollIntoView({
+        behavior: reduce ? 'auto' : 'smooth',
+        block: 'start'
+      });
+    });
   };
 
   if (!validYear) {
@@ -282,6 +325,41 @@ function YearReviewPage() {
               : 'Личный черновик. Пока вы не опубликуете итоги, их никто не увидит.'}
           </p>
         </div>
+        <div className="yr-hero-actions">
+          {data.published && resolveShareUrl(data.share) ? (
+            <>
+              <button
+                type="button"
+                className="yr-btn yr-btn--share"
+                onClick={handleShare}
+              >
+                Поделиться
+              </button>
+              <Link
+                className="yr-btn yr-btn--link"
+                to={`/year-review/${data.id}`}
+              >
+                Открыть публичную страницу
+              </Link>
+              {shareFeedback && (
+                <span className="yr-share-feedback" role="status">{shareFeedback}</span>
+              )}
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="yr-btn yr-btn--share"
+                onClick={handleOpenPublish}
+              >
+                Опубликовать и поделиться
+              </button>
+              {shareFeedback && (
+                <span className="yr-share-feedback" role="status">{shareFeedback}</span>
+              )}
+            </>
+          )}
+        </div>
       </header>
 
       {actionError && (
@@ -291,7 +369,12 @@ function YearReviewPage() {
         <div className="yr-feedback" role="status">{feedback}</div>
       )}
 
-      <details className="yr-drawer">
+      <details
+        className="yr-drawer"
+        ref={drawerRef}
+        open={editorOpen}
+        onToggle={event => setEditorOpen(event.currentTarget.open)}
+      >
         <summary className="yr-drawer-summary">
           <span className="yr-drawer-summary-title">Редактор итогов</span>
           <span className="yr-drawer-summary-meta">

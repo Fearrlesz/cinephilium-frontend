@@ -68,15 +68,33 @@ function FilmPoster({ film, size = 'md' }) {
   );
 }
 
+function filmKey(film) {
+  if (!film) return '';
+  if (film.filmId) return `id:${film.filmId}`;
+  return `title:${film.title || ''}|${film.year ?? ''}`;
+}
+
+function uniqueFilms(films) {
+  const seen = new Set();
+  const list = [];
+  for (const film of Array.isArray(films) ? films : []) {
+    const key = filmKey(film);
+    if (!film || !key || seen.has(key)) continue;
+    seen.add(key);
+    list.push(film);
+  }
+  return list;
+}
+
 function PosterStrip({ films, max = 5 }) {
-  const list = (Array.isArray(films) ? films : []).filter(Boolean).slice(0, max);
+  const list = uniqueFilms(films).slice(0, max);
   if (list.length === 0) return null;
   return (
     <ul className="yr-poster-strip">
       {list.map((film, index) => (
         <li
           className="yr-poster-tile"
-          key={film.filmId || `${film.title}-${index}`}
+          key={filmKey(film)}
           style={{ '--yr-tile-index': index }}
         >
           <FilmPoster film={film} size="tile" />
@@ -93,9 +111,17 @@ function PosterStrip({ films, max = 5 }) {
 }
 
 function PeoplePosterStrip({ people }) {
-  const entries = people
-    .map(person => ({ person, film: Array.isArray(person.films) ? person.films[0] : null }))
-    .filter(entry => entry.film);
+  // Каждому человеку подбираем его лучший фильм, который ещё не показан
+  // другим: один и тот же постер не должен повторяться пять раз подряд.
+  const used = new Set();
+  const entries = [];
+  for (const person of people) {
+    const films = Array.isArray(person.films) ? person.films : [];
+    const film = films.find(item => item && !used.has(filmKey(item)));
+    if (!film) continue;
+    used.add(filmKey(film));
+    entries.push({ person, film });
+  }
   if (entries.length === 0) return null;
   return (
     <ul className="yr-poster-strip">

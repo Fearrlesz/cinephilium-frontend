@@ -354,6 +354,35 @@
   text-decoration: none;
 }
 
+.yr-btn--share {
+  border-color: var(--azure);
+  background: var(--azure);
+  color: var(--void);
+  font-weight: 600;
+}
+
+.yr-btn--share:hover:not(:disabled) {
+  border-color: var(--azure-bright);
+  background: var(--azure-bright);
+  color: var(--void);
+}
+
+.yr-hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin-top: 20px;
+}
+
+.yr-share-feedback {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cyan-bright);
+}
+
 .yr-input,
 .yr-textarea {
   width: 100%;

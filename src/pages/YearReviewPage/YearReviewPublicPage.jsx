@@ -121,6 +121,15 @@ function YearReviewPublicPage() {
     }
   };
 
+  const handleShare = async () => {
+    if (!shareUrl) return;
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      await handleNativeShare();
+      return;
+    }
+    await handleCopy();
+  };
+
   return (
     <div className="yr-page">
       <Seo
@@ -172,6 +181,9 @@ function YearReviewPublicPage() {
 
         {shareUrl && (
           <div className="yr-public-share">
+            <button type="button" className="yr-btn yr-btn--share" onClick={handleShare}>
+              {copied ? 'Ссылка скопирована' : 'Поделиться'}
+            </button>
             <input
               className="yr-input yr-input--url"
               type="text"
@@ -192,11 +204,6 @@ function YearReviewPublicPage() {
               >
                 Открыть обложку
               </a>
-            )}
-            {typeof navigator !== 'undefined' && navigator.share && (
-              <button type="button" className="yr-btn" onClick={handleNativeShare}>
-                Поделиться…
-              </button>
             )}
           </div>
         )}
