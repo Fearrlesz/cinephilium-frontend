@@ -30,6 +30,15 @@ function pluralViews(count) {
   return `${formatCount(count)} ${pluralRu(count, 'просмотр', 'просмотра', 'просмотров')}`;
 }
 
+function rarityLabel(count) {
+  const n = Number(count) || 0;
+  if (n >= 100) return 'единичный случай';
+  if (n >= 50) return 'редчайший пользователь';
+  if (n >= 35) return 'исключительно редкий пользователь';
+  if (n >= 20) return 'очень редкий пользователь';
+  return '';
+}
+
 function FilmLink({ film, className = '' }) {
   if (!film?.filmId) return <span className={className}>{film?.title || 'Без названия'}</span>;
   return (
@@ -44,6 +53,7 @@ function FilmPoster({ film, size = 'md' }) {
   const inner = (
     <PosterImage
       poster={film.posterPath}
+      posterColor={film.posterColor}
       alt={film.title ? `Постер фильма «${film.title}»` : 'Постер фильма'}
       size="w342"
       sizes="(max-width: 620px) 34vw, 260px"
@@ -55,6 +65,57 @@ function FilmPoster({ film, size = 'md' }) {
     <Link to={`/film/${film.filmId}`} className={className} aria-label={film.title || 'Фильм'}>
       {inner}
     </Link>
+  );
+}
+
+function PosterStrip({ films, max = 5 }) {
+  const list = (Array.isArray(films) ? films : []).filter(Boolean).slice(0, max);
+  if (list.length === 0) return null;
+  return (
+    <ul className="yr-poster-strip">
+      {list.map((film, index) => (
+        <li
+          className="yr-poster-tile"
+          key={film.filmId || `${film.title}-${index}`}
+          style={{ '--yr-tile-index': index }}
+        >
+          <FilmPoster film={film} size="tile" />
+          <div className="yr-poster-tile-meta">
+            <span className="yr-poster-tile-title">{film.title || 'Без названия'}</span>
+            {isNumber(film.combinedScore) && (
+              <span className="yr-poster-tile-score">{formatScore(film.combinedScore)}</span>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function PeoplePosterStrip({ people }) {
+  const entries = people
+    .map(person => ({ person, film: Array.isArray(person.films) ? person.films[0] : null }))
+    .filter(entry => entry.film);
+  if (entries.length === 0) return null;
+  return (
+    <ul className="yr-poster-strip">
+      {entries.map(({ person, film }, index) => (
+        <li
+          className="yr-poster-tile"
+          key={person.key || `${person.name}-${index}`}
+          style={{ '--yr-tile-index': index }}
+        >
+          <FilmPoster film={film} size="tile" />
+          <div className="yr-poster-tile-meta">
+            <span className="yr-poster-tile-title">{person.name}</span>
+            <span className="yr-poster-tile-sub">
+              {ROLE_LABELS[person.role] || person.role} · {formatCount(person.count)}
+            </span>
+            <span className="yr-poster-tile-score">{formatScore(person.averageCombined)}</span>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -242,6 +303,8 @@ function NumbersSection({ snapshot }) {
   const numbers = snapshot.numbers || {};
   const percentile = snapshot.activity?.percentile;
   const usersCount = Number(snapshot.activity?.usersCount) || 0;
+  const fullRatings = Number(snapshot.activity?.fullRatings ?? numbers.fullRatings) || 0;
+  const rarity = rarityLabel(fullRatings);
   const coverage = Number(numbers.runtimeCoveragePercent);
   const hasCoverage = Number.isFinite(coverage);
   const viewsNoteParts = [];
@@ -329,7 +392,7 @@ function NumbersSection({ snapshot }) {
           </p>
         )}
 
-        {percentile?.shown ? (
+        {percentile?.shown && (
           <div className="yr-percentile" data-reveal>
             <p className="yr-percentile-value" aria-hidden="true">{percentile.topPercent}%</p>
             <p className="yr-activity">
@@ -337,12 +400,19 @@ function NumbersSection({ snapshot }) {
               оценок среди {formatCount(usersCount || percentile.users)} участников года.
             </p>
           </div>
-        ) : usersCount > 0 && usersCount < 100 ? (
-          <p className="yr-activity yr-activity--muted" data-reveal>
-            Пока {formatCount(usersCount)} {pluralRu(usersCount, 'участник', 'участника', 'участников')} с
-            полными оценками за год — персентиль появится, когда наберётся 100.
-          </p>
-        ) : null}
+        )}
+        <p className="yr-activity yr-activity--rarity" data-reveal>
+          {rarity
+            ? `${pluralRatings(fullRatings)} за год — ${rarity}. Дальше — только реже.`
+            : 'От 20 полных оценок за год — уже очень редкий пользователь, дальше — тем более редкий.'}
+          {!percentile?.shown && usersCount > 0 && (
+            <>
+              {' '}Пока {formatCount(usersCount)}{' '}
+              {pluralRu(usersCount, 'участник', 'участника', 'участников')} с полными оценками
+              за год — персентиль появится, когда наберётся хотя бы 3.
+            </>
+          )}
+        </p>
       </div>
     </section>
   );
@@ -491,12 +561,16 @@ function TasteBaseSection({ snapshot }) {
               </p>
             </div>
             <div className="yr-taste-visual">
-              <BarsList
-                rows={genreRunners}
-                max={maxGenre}
-                renderLabel={row => row.genre}
-                renderValue={row => formatCount(row.count)}
-              />
+              {Array.isArray(genre.films) && genre.films.length > 0 ? (
+                <PosterStrip films={genre.films} max={5} />
+              ) : (
+                <BarsList
+                  rows={genreRunners}
+                  max={maxGenre}
+                  renderLabel={row => row.genre}
+                  renderValue={row => formatCount(row.count)}
+                />
+              )}
             </div>
           </article>
         )}
@@ -512,23 +586,27 @@ function TasteBaseSection({ snapshot }) {
               <h3 className="yr-card-title">С кем год звучал</h3>
             </div>
             <div className="yr-taste-visual">
-              <BarsList
-                rows={people.map(person => ({
-                  ...person,
-                  label: person.name,
-                  key: person.key || `${person.name}-${person.role}`
-                }))}
-                max={maxPerson}
-                renderLabel={row => (
-                  <>
-                    <span className="yr-bar-name">{row.name}</span>
-                    <span className="yr-bar-role">
-                      {ROLE_LABELS[row.role] || row.role} · {formatCount(row.count)}
-                    </span>
-                  </>
-                )}
-                renderValue={row => formatScore(row.averageCombined)}
-              />
+              {people.some(person => Array.isArray(person.films) && person.films.length > 0) ? (
+                <PeoplePosterStrip people={people} />
+              ) : (
+                <BarsList
+                  rows={people.map(person => ({
+                    ...person,
+                    label: person.name,
+                    key: person.key || `${person.name}-${person.role}`
+                  }))}
+                  max={maxPerson}
+                  renderLabel={row => (
+                    <>
+                      <span className="yr-bar-name">{row.name}</span>
+                      <span className="yr-bar-role">
+                        {ROLE_LABELS[row.role] || row.role} · {formatCount(row.count)}
+                      </span>
+                    </>
+                  )}
+                  renderValue={row => formatScore(row.averageCombined)}
+                />
+              )}
             </div>
           </article>
         )}
@@ -547,16 +625,20 @@ function TasteBaseSection({ snapshot }) {
               </p>
             </div>
             <div className="yr-taste-visual">
-              <BarsList
-                rows={decades.map(decade => ({
-                  ...decade,
-                  label: decade.label,
-                  key: String(decade.decade)
-                }))}
-                max={maxDecade}
-                renderLabel={row => row.label}
-                renderValue={row => formatCount(row.count)}
-              />
+              {Array.isArray(era.top.films) && era.top.films.length > 0 ? (
+                <PosterStrip films={era.top.films} max={5} />
+              ) : (
+                <BarsList
+                  rows={decades.map(decade => ({
+                    ...decade,
+                    label: decade.label,
+                    key: String(decade.decade)
+                  }))}
+                  max={maxDecade}
+                  renderLabel={row => row.label}
+                  renderValue={row => formatCount(row.count)}
+                />
+              )}
             </div>
           </article>
         )}
@@ -650,14 +732,7 @@ function DeepCategoriesSection({ snapshot }) {
         feature={(
           <DeepFeature>
             {Array.isArray(director.films) && director.films.length > 0 && (
-              <ol className="yr-mini-list">
-                {director.films.map((film, index) => (
-                  <li key={film.filmId || `${film.title}-${index}`} className="yr-mini-row">
-                    <FilmLink film={film} />
-                    <span className="yr-mini-score">{formatScore(film.combinedScore)}</span>
-                  </li>
-                ))}
-              </ol>
+              <PosterStrip films={director.films} max={5} />
             )}
           </DeepFeature>
         )}
@@ -828,11 +903,32 @@ function splitLetterParagraphs(note) {
     .filter(paragraph => paragraph.trim() !== '');
 }
 
-function LetterSection({ year, word, note, noteQuote, noteVisible = true }) {
+function LetterParagraphs({ note }) {
+  const paragraphs = splitLetterParagraphs(note);
+  if (paragraphs.length === 0) return null;
+  return (
+    <>
+      <span className="yr-letter-rule" data-reveal aria-hidden="true" />
+      <div className="yr-letter-body">
+        {paragraphs.map((paragraph, index) => (
+          <p
+            className="yr-letter-line"
+            key={`${index}-${paragraph.slice(0, 18)}`}
+            data-reveal
+            style={{ '--yr-delay': `${Math.min(index, 7) * 90}ms` }}
+          >
+            {paragraph}
+          </p>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function LetterSection({ year, word, note, noteQuote, noteVisible = true, showEnd = true }) {
   const hasNote = typeof note === 'string' && note.trim() !== '';
   const hasQuote = typeof noteQuote === 'string' && noteQuote.trim() !== '';
   if (!noteVisible || (!hasNote && !hasQuote)) return null;
-  const paragraphs = splitLetterParagraphs(note);
 
   return (
     <section
@@ -857,22 +953,51 @@ function LetterSection({ year, word, note, noteQuote, noteVisible = true }) {
             {noteQuote}
           </blockquote>
         )}
-        {hasNote && (
-          <>
-            <span className="yr-letter-rule" data-reveal aria-hidden="true" />
-            <div className="yr-letter-body">
-              {paragraphs.map((paragraph, index) => (
-                <p
-                  className="yr-letter-line"
-                  key={`${index}-${paragraph.slice(0, 18)}`}
-                  data-reveal
-                  style={{ '--yr-delay': `${Math.min(index, 7) * 90}ms` }}
-                >
-                  {paragraph}
-                </p>
-              ))}
-            </div>
-          </>
+        {hasNote && <LetterParagraphs note={note} />}
+      </div>
+
+      {showEnd && (
+        <div className="yr-letter-end" data-reveal aria-hidden="true">
+          <span className="yr-letter-end-line" />
+          <span className="yr-letter-end-text">Конец · {year}</span>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Завершающее обращение ко всем пользователям: одобренное письмо
+ * администратора (основателя проекта). Приходит с бэкенда в поле `closing`
+ * и показывается в финале каждого отчёта. Если у автора отчёта своё письмо
+ * совпадает с обращением, не дублируем его.
+ */
+function ClosingSection({ closing, year }) {
+  const note = closing?.note;
+  if (typeof note !== 'string' || note.trim() === '') return null;
+  const authorName = closing?.author?.nickname || '';
+
+  return (
+    <section
+      className="yr-scene yr-letter-scene yr-closing-scene"
+      data-chapter
+      data-chapter-index="08"
+      data-chapter-label="Обращение"
+      aria-labelledby="yr-closing-title"
+    >
+      <div className="yr-letter-head" data-reveal>
+        <p className="yr-kicker">Обращение к зрителю</p>
+        <p className="yr-letter-word-value">{displayWord(closing?.word)}</p>
+      </div>
+
+      <div className="yr-letter-content">
+        <p className="yr-kicker" data-reveal>После финальных титров</p>
+        <h2 className="yr-letter-title" id="yr-closing-title" data-reveal>
+          Всем, кто смотрел этот год вместе с нами
+        </h2>
+        <LetterParagraphs note={note} />
+        {authorName && (
+          <p className="yr-closing-sign" data-reveal>— {authorName}</p>
         )}
       </div>
 
@@ -897,10 +1022,16 @@ function YearReviewReport({
   word,
   note,
   noteQuote,
-  noteVisible = true
+  noteVisible = true,
+  closing = null
 }) {
   const rootRef = useRef(null);
   const [activeChapter, setActiveChapter] = useState({ index: '00', label: 'Итоги года' });
+  const ownNote = typeof note === 'string' ? note.trim() : '';
+  const closingNote = typeof closing?.note === 'string' ? closing.note.trim() : '';
+  const showClosing = Boolean(closingNote) && (
+    closingNote !== ownNote || displayWord(closing?.word) !== displayWord(word)
+  );
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1003,7 +1134,9 @@ function YearReviewReport({
         note={note}
         noteQuote={noteQuote}
         noteVisible={noteVisible}
+        showEnd={!showClosing}
       />
+      {showClosing && <ClosingSection closing={closing} year={snapshot.year} />}
     </div>
   );
 }

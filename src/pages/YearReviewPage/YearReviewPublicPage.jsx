@@ -209,6 +209,7 @@ function YearReviewPublicPage() {
         note={data.note}
         noteQuote={data.noteQuote}
         noteVisible={Boolean(data.noteVisible)}
+        closing={data.closing}
       />
     </div>
   );

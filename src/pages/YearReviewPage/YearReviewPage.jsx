@@ -316,6 +316,7 @@ function YearReviewPage() {
         note={data.note}
         noteQuote={data.noteQuote}
         noteVisible
+        closing={data.closing}
       />
     </div>
   );

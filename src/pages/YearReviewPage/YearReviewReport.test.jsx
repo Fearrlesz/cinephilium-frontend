@@ -8,6 +8,7 @@ const film = {
   title: 'Тихий свет',
   year: 2024,
   posterPath: '/poster.jpg',
+  posterColor: '#223344',
   genres: ['драма'],
   combinedScore: 91.2,
   technicalScore: 88.8,
@@ -42,14 +43,22 @@ const snapshot = {
     count: 7,
     share: 0.58,
     averageCombined: 78.4,
+    films: [film],
     runnersUp: [{ genre: 'триллер', count: 2, share: 0.17, averageCombined: 70 }]
   },
   people: [
-    { key: 'd:1', name: 'Анна Режиссёр', role: 'режиссёр', count: 3, averageCombined: 82.1 }
+    {
+      key: 'd:1',
+      name: 'Анна Режиссёр',
+      role: 'режиссёр',
+      count: 3,
+      averageCombined: 82.1,
+      films: [film]
+    }
   ],
   era: {
-    top: { decade: 2020, label: '2020-е', count: 8, share: 0.67 },
-    decades: [{ decade: 2020, label: '2020-е', count: 8, share: 0.67 }]
+    top: { decade: 2020, label: '2020-е', count: 8, share: 0.67, films: [film] },
+    decades: [{ decade: 2020, label: '2020-е', count: 8, share: 0.67, films: [film] }]
   },
   categories: {
     exception: {
@@ -156,6 +165,38 @@ test('скрытое на модерации письмо не показыва�
   expect(html).not.toContain('Год, который всё поменял');
   expect(html).not.toContain('Первый абзац.');
   expect(html).not.toContain('После титров');
+});
+
+test('редкость показывается и на маленькой базе участников', () => {
+  const html = renderReport({
+    snapshot: {
+      ...snapshot,
+      activity: {
+        fullRatings: 12,
+        usersCount: 2,
+        percentile: { shown: false, topPercent: null, rank: null, users: 2 }
+      }
+    }
+  });
+  expect(html).toContain('От 20 полных оценок за год');
+  expect(html).toContain('хотя бы 3');
+  expect(html).not.toContain('наберётся 100');
+});
+
+test('завершающее обращение администратора показывается в конце и не дублируется', () => {
+  const closing = {
+    word: 'Осмысление',
+    note: 'Привет, это я, admin/.\n\nОбнял.',
+    author: { id: 'a1', nickname: 'admin/' }
+  };
+  const html = renderReport({ closing, note: '', noteQuote: '' });
+  expect(html).toContain('Обращение к зрителю');
+  expect(html).toContain('Привет, это я, admin/.');
+  expect(html).toContain('Обнял.');
+  expect(html).toContain('admin/');
+
+  const own = renderReport({ closing, note: closing.note, noteQuote: '' });
+  expect((own.match(/Привет, это я/g) || []).length).toBe(1);
 });
 
 test('состояние «сердечко есть у всех» не рисует кандидата', () => {

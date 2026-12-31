@@ -1064,6 +1064,70 @@
   flex: 0 0 42px;
 }
 
+.yr-poster--tile {
+  width: 100%;
+}
+
+/* Постерные ленты в карточках вкуса и у режиссёра: фильмы вместо лиц и цифр. */
+
+.yr-poster-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(10px, 1.5vw, 18px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.yr-poster-tile {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 clamp(78px, 17%, 124px);
+  min-width: 0;
+  opacity: 0;
+  transform: translate3d(0, 16px, 0);
+  transition:
+    opacity 0.7s var(--ease) calc(var(--yr-tile-index, 0) * 70ms + 120ms),
+    transform 0.85s var(--ease) calc(var(--yr-tile-index, 0) * 70ms + 120ms);
+}
+
+.is-visible .yr-poster-tile {
+  opacity: 1;
+  transform: none;
+}
+
+.yr-poster-tile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 9px;
+}
+
+.yr-poster-tile-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.yr-poster-tile-sub {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.02em;
+  color: var(--ink-faint);
+}
+
+.yr-poster-tile-score {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--cyan-bright);
+}
+
 .yr-film-link {
   color: var(--ink);
   text-decoration: none;
@@ -1771,6 +1835,19 @@
   background: var(--line-strong);
 }
 
+.yr-closing-scene .yr-letter-head {
+  border-top: 1px solid var(--line);
+}
+
+.yr-closing-sign {
+  margin: clamp(24px, 4vh, 40px) 0 0;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
 /* ── Reduced motion ──────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1790,7 +1867,10 @@
   }
 
   .yr-poster,
+  .yr-poster-tile,
   .yr-parallax {
+    opacity: 1 !important;
+    transform: none !important;
     transition: none !important;
   }
 }
