@@ -291,16 +291,24 @@ function YearReviewPage() {
         <div className="yr-feedback" role="status">{feedback}</div>
       )}
 
-      <YearReviewControls
-        data={data}
-        draft={draft}
-        dirty={dirty}
-        saving={saving}
-        publishing={publishing}
-        onDraftChange={handleDraftChange}
-        onSave={handleSave}
-        onPublish={handlePublish}
-      />
+      <details className="yr-drawer">
+        <summary className="yr-drawer-summary">
+          <span className="yr-drawer-summary-title">Редактор итогов</span>
+          <span className="yr-drawer-summary-meta">
+            {data.published ? 'Опубликовано' : 'Черновик'} · слово, письмо, цитата и шаринг
+          </span>
+        </summary>
+        <YearReviewControls
+          data={data}
+          draft={draft}
+          dirty={dirty}
+          saving={saving}
+          publishing={publishing}
+          onDraftChange={handleDraftChange}
+          onSave={handleSave}
+          onPublish={handlePublish}
+        />
+      </details>
 
       <YearReviewReport
         snapshot={data.snapshot}

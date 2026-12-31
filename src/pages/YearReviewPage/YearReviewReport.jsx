@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import PosterImage from '../../components/PosterImage/PosterImage';
 import { getGrade } from '../../utils/scoring';
@@ -46,7 +46,7 @@ function FilmPoster({ film, size = 'md' }) {
       poster={film.posterPath}
       alt={film.title ? `Постер фильма «${film.title}»` : 'Постер фильма'}
       size="w342"
-      sizes="(max-width: 620px) 34vw, 180px"
+      sizes="(max-width: 620px) 34vw, 260px"
     />
   );
   const className = `yr-poster yr-poster--${size}`;
@@ -101,11 +101,71 @@ function FilmScores({ film, compact = false }) {
   );
 }
 
-function FilmRow({ film, rank, highlight = false }) {
+function AnimatedNumber({ value, format, round = true }) {
+  const numeric = value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
+  const target = numeric ? Number(value) : 0;
+  const [current, setCurrent] = useState(numeric ? target : null);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!numeric || target <= 0) return undefined;
+    const node = ref.current;
+    if (!node || typeof window === 'undefined') return undefined;
+    if (typeof IntersectionObserver === 'undefined' || typeof requestAnimationFrame === 'undefined') {
+      setCurrent(target);
+      return undefined;
+    }
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setCurrent(target);
+      return undefined;
+    }
+
+    let frame = null;
+    let started = false;
+    const run = () => {
+      const duration = 1200;
+      const start = performance.now();
+      const tick = now => {
+        const progress = Math.min(1, (now - start) / duration);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setCurrent(target * eased);
+        if (progress < 1) {
+          frame = requestAnimationFrame(tick);
+        } else {
+          setCurrent(target);
+        }
+      };
+      frame = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(entries => {
+      if (!started && entries.some(entry => entry.isIntersecting)) {
+        started = true;
+        observer.disconnect();
+        run();
+      }
+    }, { threshold: 0.35 });
+    observer.observe(node);
+
+    return () => {
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [numeric, target]);
+
+  if (!numeric) return <>{format(value)}</>;
+  return <span ref={ref}>{format(round ? Math.round(current ?? target) : current ?? target)}</span>;
+}
+
+function FilmRow({ film, rank, highlight = false, delay = 0 }) {
   if (!film) return null;
   const grade = getGrade(film.combinedScore);
   return (
-    <li className={`yr-top-row${highlight ? ' yr-top-row--podium' : ''}`}>
+    <li
+      className={`yr-top-row${highlight ? ' yr-top-row--podium' : ''}`}
+      data-reveal
+      style={{ '--yr-delay': `${delay}ms` }}
+    >
       {rank != null && (
         <span className="yr-top-rank" aria-label={`Место ${rank}`}>
           {String(rank).padStart(2, '0')}
@@ -131,6 +191,53 @@ function FilmRow({ film, rank, highlight = false }) {
   );
 }
 
+function SceneHead({ index, kicker, title, id, children }) {
+  return (
+    <header className="yr-scene-head" data-reveal>
+      <span className="yr-scene-num" aria-hidden="true">{index}</span>
+      <p className="yr-kicker">{kicker}</p>
+      <h2 className="yr-scene-title" id={id}>{title}</h2>
+      {children}
+    </header>
+  );
+}
+
+function OpeningScene({ snapshot }) {
+  const numbers = snapshot.numbers || {};
+  const year = String(snapshot.year ?? '');
+  const head = year.slice(0, 2);
+  const tail = year.slice(2);
+
+  return (
+    <section
+      className="yr-open"
+      data-chapter
+      data-chapter-index="00"
+      data-chapter-label="Итоги года"
+      aria-label={`Итоги ${year} года`}
+    >
+      <div className="yr-open-inner">
+        <p className="yr-kicker" data-reveal>Итоги года</p>
+        <p className="yr-open-year" aria-hidden="true" data-reveal style={{ '--yr-delay': '80ms' }}>
+          <span className="yr-open-year-ghost">{head}</span>
+          <span>{tail}</span>
+        </p>
+        <p className="yr-open-sub" data-reveal style={{ '--yr-delay': '160ms' }}>
+          год в кино
+        </p>
+        <div className="yr-open-meta" data-reveal style={{ '--yr-delay': '240ms' }}>
+          {isNumber(numbers.films) && <span>{pluralFilms(numbers.films)}</span>}
+          {isNumber(numbers.fullRatings) && <span>{pluralRatings(numbers.fullRatings)}</span>}
+        </div>
+      </div>
+      <div className="yr-scroll-cue" aria-hidden="true">
+        <span className="yr-scroll-cue-line" />
+        <span>Листайте</span>
+      </div>
+    </section>
+  );
+}
+
 function NumbersSection({ snapshot }) {
   const numbers = snapshot.numbers || {};
   const percentile = snapshot.activity?.percentile;
@@ -149,25 +256,30 @@ function NumbersSection({ snapshot }) {
     {
       key: 'films',
       label: 'фильмов',
-      value: formatCount(numbers.films),
+      value: numbers.films,
+      format: formatCount,
       note: pluralFilms(numbers.films)
     },
     {
       key: 'ratings',
       label: 'полных оценок',
-      value: formatCount(numbers.fullRatings),
+      value: numbers.fullRatings,
+      format: formatCount,
       note: 'за календарный год'
     },
     {
       key: 'views',
       label: 'просмотров',
-      value: formatCount(numbers.views),
+      value: numbers.views,
+      format: formatCount,
       note: viewsNoteParts.join(' · ') || 'с учётом повторных'
     },
     {
       key: 'hours',
       label: 'времени в кино',
-      value: formatHours(numbers.hours),
+      value: numbers.hours,
+      format: formatHours,
+      round: false,
       note: numbers.hours == null
         ? 'хронометраж неизвестен'
         : `≈ по ${pluralViews(numbers.runtimeKnownViews)}`
@@ -175,27 +287,35 @@ function NumbersSection({ snapshot }) {
   ];
 
   return (
-    <section className="yr-section" aria-labelledby="yr-numbers-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Год в цифрах</p>
-        <h2 className="yr-section-title" id="yr-numbers-title">
-          {snapshot.year} год
-        </h2>
-      </div>
+    <section
+      className="yr-scene yr-numbers-scene"
+      data-chapter
+      data-chapter-index="01"
+      data-chapter-label="Год в цифрах"
+      aria-labelledby="yr-numbers-title"
+    >
+      <SceneHead index="01" kicker="Год в цифрах" title={`${snapshot.year} год`} id="yr-numbers-title" />
 
-      <dl className="yr-numbers">
-        {cards.map(card => (
-          <div className="yr-number" key={card.key}>
-            <dt className="yr-number-label">{card.label}</dt>
-            <dd className="yr-number-value">{card.value}</dd>
-            <dd className="yr-number-note">{card.note}</dd>
+      <dl className="yr-metrics">
+        {cards.map((card, index) => (
+          <div
+            className="yr-metric"
+            key={card.key}
+            data-reveal
+            style={{ '--yr-delay': `${index * 90}ms` }}
+          >
+            <dt className="yr-metric-label">{card.label}</dt>
+            <dd className="yr-metric-value">
+              <AnimatedNumber value={card.value} format={card.format} round={card.round !== false} />
+            </dd>
+            <dd className="yr-metric-note">{card.note}</dd>
           </div>
         ))}
       </dl>
 
       <div className="yr-numbers-foot">
         {numbers.hours != null ? (
-          <p className="yr-coverage">
+          <p className="yr-coverage" data-reveal>
             Часы всегда приблизительные: хронометраж известен для{' '}
             <strong>{hasCoverage ? `${coverage}%` : 'части'}</strong> просмотров.
             {Number(numbers.runtimeUnknownViews) > 0 && (
@@ -203,19 +323,22 @@ function NumbersSection({ snapshot }) {
             )}
           </p>
         ) : (
-          <p className="yr-coverage">
+          <p className="yr-coverage" data-reveal>
             Ни у одного просмотра не известна длительность — часы не считаем,
             но фильмы и просмотры в цифрах остаются.
           </p>
         )}
 
         {percentile?.shown ? (
-          <p className="yr-activity">
-            Вы в верхних <strong>{percentile.topPercent}%</strong> по числу полных
-            оценок среди {formatCount(usersCount || percentile.users)} участников года.
-          </p>
+          <div className="yr-percentile" data-reveal>
+            <p className="yr-percentile-value" aria-hidden="true">{percentile.topPercent}%</p>
+            <p className="yr-activity">
+              Вы в верхних <strong>{percentile.topPercent}%</strong> по числу полных
+              оценок среди {formatCount(usersCount || percentile.users)} участников года.
+            </p>
+          </div>
         ) : usersCount > 0 && usersCount < 100 ? (
-          <p className="yr-activity yr-activity--muted">
+          <p className="yr-activity yr-activity--muted" data-reveal>
             Пока {formatCount(usersCount)} {pluralRu(usersCount, 'участник', 'участника', 'участников')} с
             полными оценками за год — персентиль появится, когда наберётся 100.
           </p>
@@ -231,24 +354,29 @@ function FilmOfYearSection({ snapshot }) {
   const grade = getGrade(film.combinedScore);
 
   return (
-    <section className="yr-section" aria-labelledby="yr-film-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Фильм года</p>
-        <h2 className="yr-section-title" id="yr-film-title">
-          Главная вершина
-        </h2>
-      </div>
+    <section
+      className="yr-scene yr-film-scene"
+      data-chapter
+      data-chapter-index="02"
+      data-chapter-label="Фильм года"
+      aria-labelledby="yr-film-title"
+    >
+      <SceneHead index="02" kicker="Фильм года" title="Главная вершина" id="yr-film-title" />
 
-      <article className="yr-film-hero">
-        <FilmPoster film={film} size="lg" />
-        <div className="yr-film-hero-body">
+      <article className="yr-film-stage">
+        <div className="yr-film-poster-wrap" data-reveal>
+          <div className="yr-parallax" data-parallax="26">
+            <FilmPoster film={film} size="lg" />
+          </div>
+        </div>
+        <div className="yr-film-body" data-reveal style={{ '--yr-delay': '120ms' }}>
           <FilmLink film={film} className="yr-film-hero-title" />
           <FilmMeta film={film} />
           <div className="yr-film-hero-score">
             <span className="yr-film-hero-value">{formatScore(film.combinedScore)}</span>
             <span className="yr-film-hero-outof">/100</span>
             {grade && (
-              <span className="yr-grade yr-grade--lg" style={{ color: grade.color }}>
+              <span className="yr-grade yr-grade--lg" style={{ color: grade.color }} title={grade.label}>
                 {grade.letter} · {grade.label}
               </span>
             )}
@@ -270,16 +398,23 @@ function TopFilmsSection({ snapshot }) {
   if (topFilms.length === 0) return null;
 
   return (
-    <section className="yr-section" aria-labelledby="yr-top-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Три вершины и топ-5</p>
-        <h2 className="yr-section-title" id="yr-top-title">
-          Что держало год
-        </h2>
-      </div>
+    <section
+      className="yr-scene yr-top-scene"
+      data-chapter
+      data-chapter-index="03"
+      data-chapter-label="Топ-5"
+      aria-labelledby="yr-top-title"
+    >
+      <SceneHead index="03" kicker="Три вершины и топ-5" title="Что держало год" id="yr-top-title" />
       <ol className="yr-toplist">
         {topFilms.map((film, index) => (
-          <FilmRow key={film.filmId || `${film.title}-${index}`} film={film} rank={index + 1} highlight={index < 3} />
+          <FilmRow
+            key={film.filmId || `${film.title}-${index}`}
+            film={film}
+            rank={index + 1}
+            highlight={index < 3}
+            delay={index * 80}
+          />
         ))}
       </ol>
     </section>
@@ -298,7 +433,13 @@ function BarsList({ rows, max, renderLabel, renderValue }) {
           <li className="yr-bar-row" key={row.key || `${row.label}-${index}`}>
             <span className="yr-bar-label">{renderLabel(row)}</span>
             <span className="yr-bar-track" aria-hidden="true">
-              <span className="yr-bar-fill" style={{ width: `${width}%` }} />
+              <span
+                className="yr-bar-fill"
+                style={{
+                  '--yr-bar': `${width}%`,
+                  '--yr-bar-delay': `${120 + index * 70}ms`
+                }}
+              />
             </span>
             <span className="yr-bar-value">{renderValue(row)}</span>
           </li>
@@ -325,24 +466,31 @@ function TasteBaseSection({ snapshot }) {
   const maxDecade = Math.max(...decades.map(item => Number(item.count) || 0), 1);
 
   return (
-    <section className="yr-section" aria-labelledby="yr-base-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Вкус года</p>
-        <h2 className="yr-section-title" id="yr-base-title">
-          Жанр, люди и эпоха
-        </h2>
-      </div>
+    <section
+      className="yr-scene yr-taste-scene"
+      data-chapter
+      data-chapter-index="04"
+      data-chapter-label="Жанр, люди, эпоха"
+      aria-labelledby="yr-base-title"
+    >
+      <SceneHead index="04" kicker="Вкус года" title="Жанр, люди и эпоха" id="yr-base-title" />
 
-      <div className="yr-base-grid">
+      <div className="yr-taste-stack">
         {genre && (
-          <article className="yr-card yr-card--genre">
-            <p className="yr-card-label">Жанр года</p>
-            <h3 className="yr-card-title">{genre.genre}</h3>
-            <p className="yr-card-sub">
-              {pluralRatings(genre.count)} · средний балл {formatScore(genre.averageCombined)} ·{' '}
-              {formatShare(genre.share)} года
-            </p>
-            <div className="yr-card-bars">
+          <article
+            className="yr-taste-card yr-taste-card--genre"
+            data-reveal
+            style={{ '--yr-stack': 0 }}
+          >
+            <div className="yr-taste-copy">
+              <p className="yr-card-label">Жанр года</p>
+              <h3 className="yr-card-title">{genre.genre}</h3>
+              <p className="yr-card-sub">
+                {pluralRatings(genre.count)} · средний балл {formatScore(genre.averageCombined)} ·{' '}
+                {formatShare(genre.share)} года
+              </p>
+            </div>
+            <div className="yr-taste-visual">
               <BarsList
                 rows={genreRunners}
                 max={maxGenre}
@@ -354,37 +502,51 @@ function TasteBaseSection({ snapshot }) {
         )}
 
         {people.length > 0 && (
-          <article className="yr-card yr-card--people">
-            <p className="yr-card-label">Люди года</p>
-            <h3 className="yr-card-title">С кем год звучал</h3>
-            <BarsList
-              rows={people.map(person => ({
-                ...person,
-                label: person.name,
-                key: person.key || `${person.name}-${person.role}`
-              }))}
-              max={maxPerson}
-              renderLabel={row => (
-                <>
-                  <span className="yr-bar-name">{row.name}</span>
-                  <span className="yr-bar-role">
-                    {ROLE_LABELS[row.role] || row.role} · {formatCount(row.count)}
-                  </span>
-                </>
-              )}
-              renderValue={row => formatScore(row.averageCombined)}
-            />
+          <article
+            className="yr-taste-card yr-taste-card--people"
+            data-reveal
+            style={{ '--yr-stack': 1 }}
+          >
+            <div className="yr-taste-copy">
+              <p className="yr-card-label">Люди года</p>
+              <h3 className="yr-card-title">С кем год звучал</h3>
+            </div>
+            <div className="yr-taste-visual">
+              <BarsList
+                rows={people.map(person => ({
+                  ...person,
+                  label: person.name,
+                  key: person.key || `${person.name}-${person.role}`
+                }))}
+                max={maxPerson}
+                renderLabel={row => (
+                  <>
+                    <span className="yr-bar-name">{row.name}</span>
+                    <span className="yr-bar-role">
+                      {ROLE_LABELS[row.role] || row.role} · {formatCount(row.count)}
+                    </span>
+                  </>
+                )}
+                renderValue={row => formatScore(row.averageCombined)}
+              />
+            </div>
           </article>
         )}
 
         {era?.top && (
-          <article className="yr-card yr-card--era">
-            <p className="yr-card-label">Эпоха года</p>
-            <h3 className="yr-card-title">{era.top.label}</h3>
-            <p className="yr-card-sub">
-              {pluralFilms(era.top.count)} · {formatShare(era.top.share)} оценок
-            </p>
-            <div className="yr-card-bars">
+          <article
+            className="yr-taste-card yr-taste-card--era"
+            data-reveal
+            style={{ '--yr-stack': 2 }}
+          >
+            <div className="yr-taste-copy">
+              <p className="yr-card-label">Эпоха года</p>
+              <h3 className="yr-card-title">{era.top.label}</h3>
+              <p className="yr-card-sub">
+                {pluralFilms(era.top.count)} · {formatShare(era.top.share)} оценок
+              </p>
+            </div>
+            <div className="yr-taste-visual">
               <BarsList
                 rows={decades.map(decade => ({
                   ...decade,
@@ -403,29 +565,42 @@ function TasteBaseSection({ snapshot }) {
   );
 }
 
-function DeepCard({ kicker, title, children }) {
+function DeepFeature({ film, children }) {
+  if (!film && !children) return null;
   return (
-    <article className="yr-deep-card">
-      <div className="yr-deep-head">
-        <p className="yr-card-label">{kicker}</p>
-        <h3 className="yr-deep-title">{title}</h3>
-      </div>
+    <div className="yr-deep-feature-inner">
+      {film && (
+        <div className="yr-deep-feature-row">
+          <div className="yr-parallax" data-parallax="16">
+            <FilmPoster film={film} size="md" />
+          </div>
+          <div className="yr-deep-feature-body">
+            <FilmLink film={film} className="yr-deep-film-title" />
+            <FilmMeta film={film} />
+            <span className="yr-deep-film-score">{formatScore(film.combinedScore)}</span>
+          </div>
+        </div>
+      )}
       {children}
-    </article>
+    </div>
   );
 }
 
-function DeepFilmHead({ film }) {
-  if (!film) return null;
+function DeepScene({ index, kicker, title, note, feature, reverse = false }) {
   return (
-    <div className="yr-deep-film">
-      <FilmPoster film={film} size="xs" />
-      <div className="yr-deep-film-body">
-        <FilmLink film={film} className="yr-deep-film-title" />
-        <FilmMeta film={film} />
+    <article className={`yr-deep-scene${reverse ? ' yr-deep-scene--reverse' : ''}`}>
+      <div className="yr-deep-copy" data-reveal>
+        <span className="yr-deep-index" aria-hidden="true">{String(index).padStart(2, '0')}</span>
+        <p className="yr-kicker">{kicker}</p>
+        <h3 className="yr-deep-title">{title}</h3>
+        {note && <p className="yr-deep-note">{note}</p>}
       </div>
-      <span className="yr-deep-film-score">{formatScore(film.combinedScore)}</span>
-    </div>
+      {feature && (
+        <div className="yr-deep-feature" data-reveal style={{ '--yr-delay': '120ms' }}>
+          {feature}
+        </div>
+      )}
+    </article>
   );
 }
 
@@ -439,38 +614,41 @@ function DeepCategoriesSection({ snapshot }) {
     loveForgives
   } = categories;
 
-  const hasAny = exception || director || twoLanguages || axis || loveForgives;
-  if (!hasAny) return null;
+  const scenes = [];
 
-  return (
-    <section className="yr-section" aria-labelledby="yr-deep-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Глубже цифр</p>
-        <h2 className="yr-section-title" id="yr-deep-title">
-          Пять неожиданных углов
-        </h2>
-        <p className="yr-section-sub">
-          Категории, которые не повторяют карту вкуса, а показывают, как именно
-          сложился этот год.
-        </p>
-      </div>
-
-      <div className="yr-deep-grid">
-        {exception && (
-          <DeepCard kicker="Исключение из правила" title="Лучшее вне главного жанра">
-            <p className="yr-deep-note">
-              Вне жанра «{exception.ruleGenre}» — {formatSigned(exception.deltaFromRuleAverage)} к
-              средней оценке этого жанра.
-            </p>
-            <DeepFilmHead film={exception.film} />
-          </DeepCard>
+  if (exception) {
+    scenes.push(
+      <DeepScene
+        key="exception"
+        index={scenes.length + 1}
+        kicker="Исключение из правила"
+        title="Лучшее вне главного жанра"
+        note={(
+          <>
+            Вне жанра «{exception.ruleGenre}» — {formatSigned(exception.deltaFromRuleAverage)} к
+            средней оценке этого жанра.
+          </>
         )}
+        feature={<DeepFeature film={exception.film} />}
+      />
+    );
+  }
 
-        {director && (
-          <DeepCard kicker="Режиссёр под микроскопом" title={director.director?.name || 'Режиссёр года'}>
-            <p className="yr-deep-note">
-              {pluralFilms(director.count)} за год · средний балл {formatScore(director.averageCombined)}
-            </p>
+  if (director) {
+    scenes.push(
+      <DeepScene
+        key="director"
+        index={scenes.length + 1}
+        kicker="Режиссёр под микроскопом"
+        title={director.director?.name || 'Режиссёр года'}
+        note={(
+          <>
+            {pluralFilms(director.count)} за год · средний балл {formatScore(director.averageCombined)}
+          </>
+        )}
+        reverse
+        feature={(
+          <DeepFeature>
             {Array.isArray(director.films) && director.films.length > 0 && (
               <ol className="yr-mini-list">
                 {director.films.map((film, index) => (
@@ -481,16 +659,27 @@ function DeepCategoriesSection({ snapshot }) {
                 ))}
               </ol>
             )}
-          </DeepCard>
+          </DeepFeature>
         )}
+      />
+    );
+  }
 
-        {twoLanguages && (
-          <DeepCard kicker="На двух языках с залом" title="Где вы разошлись с залом">
-            <p className="yr-deep-note">
-              Ваша оценка {twoLanguages.direction === 'above' ? 'выше' : 'ниже'} зала на{' '}
-              <strong>{formatScore(Math.abs(Number(twoLanguages.delta) || 0))}</strong> балла.
-            </p>
-            <DeepFilmHead film={twoLanguages.film} />
+  if (twoLanguages) {
+    scenes.push(
+      <DeepScene
+        key="twoLanguages"
+        index={scenes.length + 1}
+        kicker="На двух языках с залом"
+        title="Где вы разошлись с залом"
+        note={(
+          <>
+            Ваша оценка {twoLanguages.direction === 'above' ? 'выше' : 'ниже'} зала на{' '}
+            <strong>{formatScore(Math.abs(Number(twoLanguages.delta) || 0))}</strong> балла.
+          </>
+        )}
+        feature={(
+          <DeepFeature film={twoLanguages.film}>
             <dl className="yr-deep-facts">
               <div>
                 <dt>вы</dt>
@@ -505,32 +694,69 @@ function DeepCategoriesSection({ snapshot }) {
                 <dd>{formatCount(twoLanguages.audienceCount)}</dd>
               </div>
             </dl>
-          </DeepCard>
+          </DeepFeature>
         )}
+      />
+    );
+  }
 
-        {axis && (
-          <DeepCard kicker="Ось года" title="Вокруг чего крутился год">
-            <p className="yr-deep-note">
-              {pluralViews(axis.watches)}
-              {Number(axis.rewatches) > 0
-                ? `, из них ${formatCount(axis.rewatches)} ${pluralRu(axis.rewatches, 'пересмотр', 'пересмотра', 'пересмотров')}`
-                : ' — без пересмотров'}
-            </p>
-            <DeepFilmHead film={axis.film} />
-          </DeepCard>
+  if (axis) {
+    scenes.push(
+      <DeepScene
+        key="axis"
+        index={scenes.length + 1}
+        kicker="Ось года"
+        title="Вокруг чего крутился год"
+        note={(
+          <>
+            {pluralViews(axis.watches)}
+            {Number(axis.rewatches) > 0
+              ? `, из них ${formatCount(axis.rewatches)} ${pluralRu(axis.rewatches, 'пересмотр', 'пересмотра', 'пересмотров')}`
+              : ' — без пересмотров'}
+          </>
         )}
+        reverse
+        feature={<DeepFeature film={axis.film} />}
+      />
+    );
+  }
 
-        {loveForgives && (
-          <DeepCard kicker="Что прощает любовь" title="Вайб выше строгой техники">
-            <p className="yr-deep-note">
-              Вайб {formatScore(loveForgives.vibe)} против техники{' '}
-              {formatScore(loveForgives.technicalTen)} из 10 — любовь прощает{' '}
-              <strong>{formatScore(loveForgives.gap)}</strong> балла.
-            </p>
-            <DeepFilmHead film={loveForgives.film} />
-          </DeepCard>
+  if (loveForgives) {
+    scenes.push(
+      <DeepScene
+        key="loveForgives"
+        index={scenes.length + 1}
+        kicker="Что прощает любовь"
+        title="Вайб выше строгой техники"
+        note={(
+          <>
+            Вайб {formatScore(loveForgives.vibe)} против техники{' '}
+            {formatScore(loveForgives.technicalTen)} из 10 — любовь прощает{' '}
+            <strong>{formatScore(loveForgives.gap)}</strong> балла.
+          </>
         )}
-      </div>
+        feature={<DeepFeature film={loveForgives.film} />}
+      />
+    );
+  }
+
+  if (scenes.length === 0) return null;
+
+  return (
+    <section
+      className="yr-scene yr-deep-scene-section"
+      data-chapter
+      data-chapter-index="05"
+      data-chapter-label="Глубже цифр"
+      aria-labelledby="yr-deep-title"
+    >
+      <SceneHead index="05" kicker="Глубже цифр" title="Пять неожиданных углов" id="yr-deep-title">
+        <p className="yr-scene-sub">
+          Категории, которые не повторяют карту вкуса, а показывают, как именно
+          сложился этот год.
+        </p>
+      </SceneHead>
+      <div className="yr-deep-list">{scenes}</div>
     </section>
   );
 }
@@ -542,66 +768,117 @@ function NoHeartSection({ snapshot }) {
   const paradox = Boolean(noHeart.paradox || candidate?.paradox);
 
   return (
-    <section className="yr-section" aria-labelledby="yr-noheart-title">
-      <div className="yr-section-head">
-        <p className="yr-kicker">Лучший фильм без сердечка</p>
-        <h2 className="yr-section-title" id="yr-noheart-title">
-          Тот, кого вы не отметили
-        </h2>
-      </div>
+    <section
+      className="yr-scene yr-noheart-scene"
+      data-chapter
+      data-chapter-index="06"
+      data-chapter-label="Без сердечка"
+      aria-labelledby="yr-noheart-title"
+    >
+      <SceneHead
+        index="06"
+        kicker="Лучший фильм без сердечка"
+        title="Тот, кого вы не отметили"
+        id="yr-noheart-title"
+      />
 
       {noHeart.state === 'all_liked' || !candidate ? (
-        <div className="yr-noheart yr-noheart--empty">
+        <div className="yr-noheart-empty" data-reveal>
           <p className="yr-noheart-lead">
             Сердечко стоит у каждого оценённого фильма года — нелюбимого не осталось.
           </p>
         </div>
       ) : (
-        <div className="yr-noheart">
-          <div className="yr-noheart-main">
-            <DeepFilmHead film={candidate} />
+        <div className="yr-noheart-stage">
+          <div className="yr-noheart-poster" data-reveal>
+            <div className="yr-parallax" data-parallax="24">
+              <FilmPoster film={candidate} size="lg" />
+            </div>
+          </div>
+          <div className="yr-noheart-body" data-reveal style={{ '--yr-delay': '110ms' }}>
+            <FilmLink film={candidate} className="yr-noheart-title" />
+            <FilmMeta film={candidate} />
+            <div className="yr-noheart-score">
+              {formatScore(candidate.combinedScore)}
+              <span>/100</span>
+            </div>
             <p className="yr-noheart-note">
               {noHeart.state === 'liked_later' && noHeart.likedAt
                 ? `Сердечко появилось позже — ${formatReviewDate(noHeart.likedAt)}`
                 : 'Лучший по баллу фильм года, которому вы ещё не поставили сердечко.'}
             </p>
+            {paradox && (
+              <p className="yr-paradox">
+                Парадокс: вайб {formatScore(candidate.vibe)} при технике{' '}
+                {formatScore(candidate.technicalScore)} — выше медианы полных оценок года.
+              </p>
+            )}
           </div>
-          {paradox && (
-            <p className="yr-paradox">
-              Парадокс: вайб {formatScore(candidate.vibe)} при технике{' '}
-              {formatScore(candidate.technicalScore)} — выше медианы полных оценок года.
-            </p>
-          )}
         </div>
       )}
     </section>
   );
 }
 
-function LetterSection({ word, note, noteQuote, noteVisible = true }) {
+function splitLetterParagraphs(note) {
+  if (typeof note !== 'string') return [];
+  return note
+    .replace(/\r\n/g, '\n')
+    .split(/\n[ \t]*\n+/)
+    .filter(paragraph => paragraph.trim() !== '');
+}
+
+function LetterSection({ year, word, note, noteQuote, noteVisible = true }) {
   const hasNote = typeof note === 'string' && note.trim() !== '';
   const hasQuote = typeof noteQuote === 'string' && noteQuote.trim() !== '';
   if (!noteVisible || (!hasNote && !hasQuote)) return null;
+  const paragraphs = splitLetterParagraphs(note);
 
   return (
-    <section className="yr-section yr-letter-section" aria-labelledby="yr-letter-title">
-      <div className="yr-letter-word">
+    <section
+      className="yr-scene yr-letter-scene"
+      data-chapter
+      data-chapter-index="07"
+      data-chapter-label="После титров"
+      aria-labelledby="yr-letter-title"
+    >
+      <div className="yr-letter-head" data-reveal>
         <p className="yr-kicker">Слово года</p>
         <p className="yr-letter-word-value">{displayWord(word)}</p>
       </div>
+
       <div className="yr-letter-content">
-        <p className="yr-kicker">После титров</p>
-        <h2 className="yr-section-title yr-letter-title" id="yr-letter-title">
+        <p className="yr-kicker" data-reveal>После титров</p>
+        <h2 className="yr-letter-title" id="yr-letter-title" data-reveal>
           Что осталось после финальных титров
         </h2>
         {hasQuote && (
-          <blockquote className="yr-letter-quote">
+          <blockquote className="yr-letter-quote" data-reveal>
             {noteQuote}
           </blockquote>
         )}
         {hasNote && (
-          <div className="yr-letter-body">{note}</div>
+          <>
+            <span className="yr-letter-rule" data-reveal aria-hidden="true" />
+            <div className="yr-letter-body">
+              {paragraphs.map((paragraph, index) => (
+                <p
+                  className="yr-letter-line"
+                  key={`${index}-${paragraph.slice(0, 18)}`}
+                  data-reveal
+                  style={{ '--yr-delay': `${Math.min(index, 7) * 90}ms` }}
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </>
         )}
+      </div>
+
+      <div className="yr-letter-end" data-reveal aria-hidden="true">
+        <span className="yr-letter-end-line" />
+        <span className="yr-letter-end-text">Конец · {year}</span>
       </div>
     </section>
   );
@@ -610,6 +887,10 @@ function LetterSection({ word, note, noteQuote, noteVisible = true }) {
 /**
  * Снимок «Итогов года». Один и тот же компонент рисует личную и публичную
  * страницу: разница только в видимости письма (её решает бэкенд) и в шапке.
+ *
+ * Сценарий прокрутки: заставка → главы → письмо в финале. Reveal-анимации,
+ * параллакс постеров и счётчики работают на IntersectionObserver и rAF;
+ * при prefers-reduced-motion всё показывается сразу и без движения.
  */
 function YearReviewReport({
   snapshot,
@@ -618,9 +899,98 @@ function YearReviewReport({
   noteQuote,
   noteVisible = true
 }) {
+  const rootRef = useRef(null);
+  const [activeChapter, setActiveChapter] = useState({ index: '00', label: 'Итоги года' });
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || typeof window === 'undefined') return undefined;
+
+    const reduce = Boolean(
+      window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+    const revealNodes = Array.from(root.querySelectorAll('[data-reveal]'));
+    const chapterNodes = Array.from(root.querySelectorAll('[data-chapter]'));
+    const parallaxNodes = reduce ? [] : Array.from(root.querySelectorAll('[data-parallax]'));
+
+    let revealObserver = null;
+    if (reduce || typeof IntersectionObserver === 'undefined') {
+      revealNodes.forEach(node => node.classList.add('is-visible'));
+    } else {
+      revealObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('is-visible');
+          revealObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+      revealNodes.forEach(node => revealObserver.observe(node));
+    }
+
+    let chapterObserver = null;
+    if (chapterNodes.length && typeof IntersectionObserver !== 'undefined') {
+      chapterObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          const node = entry.target;
+          const index = node.dataset.chapterIndex || '00';
+          const label = node.dataset.chapterLabel || '';
+          setActiveChapter(prev => (prev.index === index && prev.label === label ? prev : { index, label }));
+        });
+      }, { rootMargin: '-38% 0px -52% 0px', threshold: 0 });
+      chapterNodes.forEach(node => chapterObserver.observe(node));
+    }
+
+    let raf = 0;
+    const update = () => {
+      raf = 0;
+      const rect = root.getBoundingClientRect();
+      const viewport = window.innerHeight || 1;
+      const total = Math.max(rect.height - viewport, 1);
+      const seen = Math.min(Math.max(-rect.top, 0), total);
+      root.style.setProperty('--yr-progress', (seen / total).toFixed(4));
+
+      parallaxNodes.forEach(node => {
+        const speed = Number(node.dataset.parallax) || 20;
+        const nodeRect = node.getBoundingClientRect();
+        const center = nodeRect.top + nodeRect.height / 2 - viewport / 2;
+        const offset = Math.max(-1, Math.min(1, center / viewport));
+        node.style.transform = `translate3d(0, ${(-offset * speed).toFixed(1)}px, 0)`;
+      });
+    };
+    const onScroll = () => {
+      if (!raf) raf = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (raf) cancelAnimationFrame(raf);
+      if (revealObserver) revealObserver.disconnect();
+      if (chapterObserver) chapterObserver.disconnect();
+      parallaxNodes.forEach(node => { node.style.transform = ''; });
+    };
+  }, [snapshot]);
+
   if (!snapshot) return null;
+
   return (
-    <div className="yr-report">
+    <div className="yr-story" ref={rootRef}>
+      <div className="yr-story-bar">
+        <div className="yr-story-progress" aria-hidden="true">
+          <span />
+        </div>
+        <div className="yr-story-meta" aria-hidden="true">
+          <span className="yr-story-index">{activeChapter.index}</span>
+          <span className="yr-story-label">{activeChapter.label}</span>
+        </div>
+      </div>
+
+      <OpeningScene snapshot={snapshot} />
       <NumbersSection snapshot={snapshot} />
       <FilmOfYearSection snapshot={snapshot} />
       <TopFilmsSection snapshot={snapshot} />
@@ -628,6 +998,7 @@ function YearReviewReport({
       <DeepCategoriesSection snapshot={snapshot} />
       <NoHeartSection snapshot={snapshot} />
       <LetterSection
+        year={snapshot.year}
         word={word}
         note={note}
         noteQuote={noteQuote}

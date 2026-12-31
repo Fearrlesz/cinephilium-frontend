@@ -2,12 +2,16 @@
    «Итоги года» — личная и публичная страница.
    Только токены: бордо-поверхности, azure для действий, cyan для
    данных, serif для заголовков и названий фильмов.
+
+   Отчёт — прокручиваемая «кинолента»: заставка, главы с reveal-
+   анимациями, параллакс постеров, липкие карточки вкуса и письмо
+   «После титров» финальной сценой.
    ============================================================ */
 
 .yr-page {
-  max-width: 1100px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: 28px 24px 90px;
+  padding: 28px 24px 120px;
 }
 
 .yr-back {
@@ -42,7 +46,7 @@
 .yr-title {
   margin: 0;
   font-family: var(--serif);
-  font-size: 64px;
+  font-size: clamp(42px, 6vw, 64px);
   font-weight: 400;
   line-height: 1;
   letter-spacing: -0.01em;
@@ -97,7 +101,7 @@
 
 .yr-word-value {
   font-family: var(--serif);
-  font-size: 42px;
+  font-size: 36px;
   line-height: 1.05;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -161,6 +165,67 @@
 .yr-public-share .yr-input--url {
   flex: 1 1 320px;
   max-width: 520px;
+}
+
+/* ── Редактор-черновик (раскрывающаяся панель) ───────────────── */
+
+.yr-drawer {
+  margin-top: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.yr-drawer-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 15px 20px;
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+}
+
+.yr-drawer-summary::-webkit-details-marker {
+  display: none;
+}
+
+.yr-drawer-summary::after {
+  content: '+';
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1;
+  color: var(--azure-bright);
+}
+
+.yr-drawer[open] .yr-drawer-summary::after {
+  content: '−';
+}
+
+.yr-drawer-summary-title {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--azure-bright);
+}
+
+.yr-drawer-summary-meta {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-muted);
+}
+
+.yr-drawer .yr-editor {
+  margin-top: 0;
+  border: none;
+  border-top: 1px solid var(--line-faint);
+  border-radius: 0 0 var(--r-md) var(--r-md);
+  background: transparent;
 }
 
 /* ── Порог и состояния ───────────────────────────────────────── */
@@ -586,99 +651,318 @@
   object-fit: cover;
 }
 
-/* ── Секции снимка ───────────────────────────────────────────── */
+/* ============================================================
+   ОТЧЁТ: ПРОКРУЧИВАЕМАЯ КИНОЛЕНТА
+   ============================================================ */
 
-.yr-section {
-  margin-top: 46px;
-  padding-top: 30px;
-  border-top: 1px solid var(--line-faint);
+.yr-story {
+  --yr-progress: 0;
+  position: relative;
+  margin-top: 10px;
 }
 
-.yr-section-head {
-  margin-bottom: 22px;
+.yr-story a:focus-visible {
+  outline: 2px solid var(--azure);
+  outline-offset: 3px;
 }
 
-.yr-section-head .yr-kicker {
-  margin-bottom: 8px;
+/* ── Панель прогресса и глав ─────────────────────────────────── */
+
+.yr-story-bar {
+  position: sticky;
+  top: 0;
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 44px;
+  margin: 0 -24px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--line-faint);
+  background: var(--void);
 }
 
-.yr-section-title {
+.yr-story-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--line-faint);
+}
+
+.yr-story-progress span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--cyan);
+  transform-origin: left center;
+  transform: scaleX(var(--yr-progress, 0));
+}
+
+.yr-story-meta {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.yr-story-index {
+  color: var(--cyan-bright);
+}
+
+.yr-story-label {
+  color: var(--ink-muted);
+}
+
+/* ── Reveal-анимация ─────────────────────────────────────────── */
+
+[data-reveal] {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  transition:
+    opacity 0.8s var(--ease) var(--yr-delay, 0ms),
+    transform 0.95s var(--ease) var(--yr-delay, 0ms);
+}
+
+[data-reveal].is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.yr-parallax {
+  will-change: transform;
+}
+
+/* ── Заставка ────────────────────────────────────────────────── */
+
+.yr-open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(540px, 80vh, 860px);
+  padding: clamp(40px, 8vh, 96px) 0 clamp(28px, 6vh, 70px);
+}
+
+.yr-open::before {
+  content: '';
+  position: absolute;
+  top: clamp(28px, 6vh, 70px);
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  background: linear-gradient(180deg, var(--line-strong), transparent 78%);
+  pointer-events: none;
+}
+
+.yr-open-inner {
+  position: relative;
+  padding-left: clamp(18px, 3vw, 40px);
+}
+
+.yr-open-year {
+  display: flex;
+  align-items: baseline;
+  margin: 14px 0 0;
+  font-family: var(--serif);
+  font-size: clamp(108px, 24vw, 290px);
+  font-weight: 400;
+  line-height: 0.78;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  user-select: none;
+}
+
+.yr-open-year-ghost {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--ink-faint);
+  opacity: 0.5;
+}
+
+.yr-open-sub {
+  margin: clamp(16px, 3vh, 28px) 0 0;
+  font-family: var(--serif);
+  font-size: clamp(24px, 3.4vw, 44px);
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.yr-open-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  margin-top: clamp(20px, 4vh, 36px);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.yr-open-meta span + span::before {
+  content: '·';
+  margin-right: 26px;
+  color: var(--ink-faint);
+}
+
+.yr-scroll-cue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 42px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.yr-scroll-cue-line {
+  position: relative;
+  display: block;
+  width: 1px;
+  height: 46px;
+  overflow: hidden;
+  background: var(--line);
+}
+
+.yr-scroll-cue-line::after {
+  content: '';
+  position: absolute;
+  top: -55%;
+  left: 0;
+  width: 1px;
+  height: 55%;
+  background: var(--cyan);
+  animation: yr-cue 2.1s var(--ease) infinite;
+}
+
+@keyframes yr-cue {
+  0% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(290%);
+  }
+}
+
+/* ── Сцены и заголовки глав ──────────────────────────────────── */
+
+.yr-scene {
+  position: relative;
+  padding-top: clamp(84px, 13vh, 170px);
+}
+
+.yr-scene-head {
+  position: relative;
+  margin-bottom: clamp(28px, 6vh, 62px);
+}
+
+.yr-scene-num {
+  position: absolute;
+  top: -0.34em;
+  right: 0;
+  font-family: var(--serif);
+  font-size: clamp(76px, 12vw, 148px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--line);
+  pointer-events: none;
+  user-select: none;
+}
+
+.yr-scene-title {
+  max-width: 18ch;
   margin: 0;
   font-family: var(--serif);
-  font-size: 36px;
+  font-size: clamp(40px, 6vw, 80px);
   font-weight: 400;
-  line-height: 1.08;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
-.yr-section-sub {
-  max-width: 640px;
-  margin: 10px 0 0;
-  font-size: 13.5px;
-  line-height: 1.6;
+.yr-scene-sub {
+  max-width: 620px;
+  margin: 16px 0 0;
+  font-size: 14px;
+  line-height: 1.65;
   color: var(--ink-muted);
 }
 
 /* ── Год в цифрах ────────────────────────────────────────────── */
 
-.yr-numbers {
+.yr-metrics {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   margin: 0;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  border-top: 1px solid var(--line);
 }
 
-.yr-number {
-  padding: 20px 22px;
-  border-left: 1px solid var(--line-faint);
+.yr-metric {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: clamp(22px, 3vw, 36px) 0 clamp(26px, 3.4vw, 42px);
+  border-bottom: 1px solid var(--line);
 }
 
-.yr-number:first-child {
-  border-left: none;
+.yr-metric:nth-child(odd) {
+  padding-right: clamp(18px, 3vw, 40px);
+  border-right: 1px solid var(--line);
 }
 
-.yr-number-label {
+.yr-metric:nth-child(even) {
+  padding-left: clamp(18px, 3vw, 40px);
+}
+
+.yr-metric-label {
   margin: 0;
   font-family: var(--mono);
   font-size: 10.5px;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--ink-faint);
 }
 
-.yr-number-value {
-  margin: 12px 0 0;
+.yr-metric-value {
+  margin: clamp(14px, 2.4vw, 24px) 0 0;
   font-family: var(--mono);
-  font-size: 34px;
+  font-size: clamp(44px, 7vw, 92px);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--ink);
+  line-height: 0.9;
+  letter-spacing: -0.05em;
+  color: var(--cyan-bright);
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.yr-number-note {
-  margin: 9px 0 0;
-  font-size: 12px;
-  line-height: 1.45;
+.yr-metric-note {
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--ink-muted);
 }
 
 .yr-numbers-foot {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 12px;
+  gap: 16px;
+  margin-top: clamp(24px, 4vh, 40px);
 }
 
 .yr-coverage,
 .yr-activity {
+  max-width: 70ch;
   margin: 0;
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 13.5px;
+  line-height: 1.65;
   color: var(--ink-muted);
 }
 
@@ -692,17 +976,47 @@
   color: var(--ink-faint);
 }
 
-/* ── Фильм года и топ ────────────────────────────────────────── */
+.yr-percentile {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line-faint);
+}
 
-.yr-film-hero {
+.yr-percentile-value {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(58px, 9vw, 118px);
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  color: var(--cyan-bright);
+}
+
+.yr-percentile .yr-activity {
+  flex: 1 1 300px;
+  font-size: 15px;
+  color: var(--ink-soft);
+}
+
+/* ── Фильм года ──────────────────────────────────────────────── */
+
+.yr-film-stage {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr);
-  gap: 28px;
-  align-items: end;
-  padding: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
+  grid-template-columns: minmax(200px, 34%) minmax(0, 1fr);
+  gap: clamp(28px, 6vw, 84px);
+  align-items: start;
+  min-height: 68vh;
+}
+
+.yr-film-poster-wrap {
+  position: sticky;
+  top: 84px;
+}
+
+.yr-film-body {
+  padding: clamp(20px, 6vh, 70px) 0 0;
 }
 
 .yr-poster {
@@ -712,6 +1026,14 @@
   border-radius: var(--r-sm);
   background: var(--surface-2);
   aspect-ratio: 2 / 3;
+  transition:
+    transform 0.5s var(--ease),
+    border-color var(--dur-mid) var(--ease);
+}
+
+.yr-poster:hover {
+  transform: translateY(-4px);
+  border-color: var(--cyan-line);
 }
 
 .yr-poster .poster-img {
@@ -722,16 +1044,19 @@
 }
 
 .yr-poster--lg {
-  width: 190px;
+  width: 100%;
+  max-width: 360px;
   border-radius: var(--r-md);
 }
 
 .yr-poster--md {
-  width: 96px;
+  width: clamp(96px, 12vw, 150px);
+  flex: 0 0 auto;
 }
 
 .yr-poster--sm {
-  width: 52px;
+  width: 100%;
+  max-width: 84px;
 }
 
 .yr-poster--xs {
@@ -742,6 +1067,7 @@
 .yr-film-link {
   color: var(--ink);
   text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
 }
 
 .yr-film-link:hover {
@@ -751,14 +1077,15 @@
 .yr-film-hero-title {
   display: block;
   font-family: var(--serif);
-  font-size: 38px;
+  font-size: clamp(40px, 6.4vw, 86px);
   font-weight: 400;
-  line-height: 1.08;
+  line-height: 0.98;
+  letter-spacing: -0.02em;
   overflow-wrap: anywhere;
 }
 
 .yr-film-meta {
-  margin: 8px 0 0;
+  margin: 10px 0 0;
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.04em;
@@ -769,22 +1096,22 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 8px 10px;
-  margin-top: 18px;
+  gap: 8px 12px;
+  margin-top: clamp(20px, 4vh, 38px);
 }
 
 .yr-film-hero-value {
   font-family: var(--mono);
-  font-size: 42px;
+  font-size: clamp(54px, 8vw, 104px);
   font-weight: 500;
-  line-height: 1;
-  letter-spacing: -0.04em;
+  line-height: 0.9;
+  letter-spacing: -0.05em;
   color: var(--cyan-bright);
 }
 
 .yr-film-hero-outof {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 13px;
   color: var(--ink-faint);
 }
 
@@ -812,8 +1139,10 @@
 .yr-film-scores {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 22px;
-  margin: 16px 0 0;
+  gap: 12px 28px;
+  margin: 22px 0 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--line-faint);
 }
 
 .yr-film-score {
@@ -844,41 +1173,46 @@
 }
 
 .yr-hero-date {
-  margin: 14px 0 0;
+  margin: 16px 0 0;
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.03em;
   color: var(--ink-faint);
 }
 
+/* ── Топ-5 ───────────────────────────────────────────────────── */
+
 .yr-toplist {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
+  border-top: 1px solid var(--line);
 }
 
 .yr-top-row {
   display: grid;
-  grid-template-columns: 28px 52px minmax(0, 1fr) auto;
+  grid-template-columns: clamp(56px, 8vw, 118px) clamp(58px, 6.4vw, 84px) minmax(0, 1fr) auto;
   align-items: center;
-  gap: 14px;
-  padding: 12px 16px;
-  border: 1px solid var(--line-faint);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-}
-
-.yr-top-row--podium {
-  border-color: var(--line);
+  gap: clamp(14px, 2.6vw, 32px);
+  padding: clamp(18px, 2.8vw, 30px) 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .yr-top-rank {
-  font-family: var(--mono);
-  font-size: 11px;
+  font-family: var(--serif);
+  font-size: clamp(44px, 7vw, 92px);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: var(--line-strong);
+  transition: color var(--dur-slow) var(--ease);
+}
+
+.yr-top-row--podium .yr-top-rank {
   color: var(--ink-faint);
+}
+
+.yr-top-row:hover .yr-top-rank {
+  color: var(--cyan-bright);
 }
 
 .yr-top-main {
@@ -888,13 +1222,13 @@
 .yr-top-title {
   display: inline-block;
   font-family: var(--serif);
-  font-size: 23px;
-  line-height: 1.15;
+  font-size: clamp(23px, 3.2vw, 38px);
+  line-height: 1.08;
   overflow-wrap: anywhere;
 }
 
 .yr-top-sub {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.03em;
@@ -904,31 +1238,63 @@
 .yr-top-score {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 .yr-top-value {
   font-family: var(--mono);
-  font-size: 23px;
+  font-size: clamp(24px, 3.4vw, 42px);
   font-weight: 500;
-  letter-spacing: -0.03em;
-  color: var(--ink);
+  letter-spacing: -0.04em;
+  color: var(--cyan-bright);
 }
 
-/* ── Жанр, люди, эпоха ───────────────────────────────────────── */
+/* ── Жанр, люди, эпоха: липкая колода ────────────────────────── */
 
-.yr-base-grid {
+.yr-taste-stack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(20px, 4vh, 44px);
+}
+
+.yr-taste-card {
+  position: sticky;
+  top: calc(60px + var(--yr-stack, 0) * 22px);
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.yr-card {
-  min-width: 0;
-  padding: 20px;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(22px, 4vw, 60px);
+  align-items: start;
+  min-height: clamp(300px, 42vh, 420px);
+  padding: clamp(24px, 3.6vw, 44px);
   border: 1px solid var(--line);
+  border-top: 2px solid var(--line-strong);
   border-radius: var(--r-md);
   background: var(--surface);
+}
+
+.yr-taste-card--people {
+  background: var(--surface-2);
+}
+
+.yr-taste-card--era {
+  background: var(--elevated);
+}
+
+.yr-taste-card--genre {
+  border-top-color: var(--cyan-line);
+}
+
+.yr-taste-card--people {
+  border-top-color: var(--azure-line);
+}
+
+.yr-taste-copy {
+  min-width: 0;
+}
+
+.yr-taste-visual {
+  min-width: 0;
 }
 
 .yr-card-label {
@@ -942,19 +1308,19 @@
 }
 
 .yr-card-title {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   font-family: var(--serif);
-  font-size: 29px;
+  font-size: clamp(34px, 4.8vw, 60px);
   font-weight: 400;
-  line-height: 1.08;
+  line-height: 1.02;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .yr-card-sub {
-  margin: 8px 0 0;
-  font-size: 12.5px;
-  line-height: 1.5;
+  margin: 14px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
   color: var(--ink-muted);
 }
 
@@ -964,14 +1330,14 @@
   border-top: 1px solid var(--line-faint);
 }
 
-.yr-card .yr-bars {
-  margin-top: 16px;
+.yr-taste-visual .yr-bars {
+  margin-top: 4px;
 }
 
 .yr-bars {
   display: flex;
   flex-direction: column;
-  gap: 11px;
+  gap: 14px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -979,14 +1345,14 @@
 
 .yr-bar-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px auto;
+  grid-template-columns: minmax(0, 1fr) clamp(48px, 8vw, 96px) auto;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
 }
 
 .yr-bar-label {
   min-width: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.35;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
@@ -999,7 +1365,7 @@
 
 .yr-bar-role {
   display: block;
-  margin-top: 1px;
+  margin-top: 2px;
   font-family: var(--mono);
   font-size: 9.5px;
   letter-spacing: 0.03em;
@@ -1008,7 +1374,7 @@
 
 .yr-bar-track {
   display: block;
-  height: 5px;
+  height: 6px;
   overflow: hidden;
   border-radius: 3px;
   background: rgba(237, 232, 224, 0.07);
@@ -1016,82 +1382,110 @@
 
 .yr-bar-fill {
   display: block;
+  width: var(--yr-bar, 0%);
   height: 100%;
   border-radius: 3px;
   background: var(--cyan);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 1s var(--ease) var(--yr-bar-delay, 0ms);
+}
+
+.is-visible .yr-bar-fill {
+  transform: scaleX(1);
 }
 
 .yr-bar-value {
   min-width: 28px;
   text-align: right;
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-soft);
 }
 
-/* ── Глубокие категории ──────────────────────────────────────── */
+/* ── Глубокие категории: пять сцен ───────────────────────────── */
 
-.yr-deep-grid {
+.yr-deep-list {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(76px, 12vh, 156px);
+}
+
+.yr-deep-scene {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 6vw, 84px);
+  align-items: center;
 }
 
-.yr-deep-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+.yr-deep-scene--reverse .yr-deep-copy {
+  order: 2;
+}
+
+.yr-deep-scene--reverse .yr-deep-feature {
+  order: 1;
+}
+
+.yr-deep-copy {
   min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
 }
 
-.yr-deep-head {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.yr-deep-index {
+  display: block;
+  margin-bottom: 16px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--cyan-bright);
 }
 
 .yr-deep-title {
-  margin: 0;
+  margin: 10px 0 0;
   font-family: var(--serif);
-  font-size: 27px;
+  font-size: clamp(34px, 5vw, 64px);
   font-weight: 400;
-  line-height: 1.1;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .yr-deep-note {
-  margin: 0;
-  font-size: 13.5px;
-  line-height: 1.6;
-  color: var(--ink-muted);
+  max-width: 48ch;
+  margin: 18px 0 0;
+  font-size: clamp(14.5px, 1.5vw, 17px);
+  line-height: 1.7;
+  color: var(--ink-soft);
 }
 
 .yr-deep-note strong {
-  color: var(--ink);
+  color: var(--cyan-bright);
   font-weight: 600;
 }
 
-.yr-deep-film {
+.yr-deep-feature {
+  min-width: 0;
+}
+
+.yr-deep-feature-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: clamp(18px, 2.4vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+}
+
+.yr-deep-feature-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: clamp(16px, 2.4vw, 28px);
   min-width: 0;
-  margin-top: auto;
-  padding-top: 12px;
-  border-top: 1px solid var(--line-faint);
 }
 
-.yr-deep-film .yr-film-meta {
-  margin-top: 4px;
-}
-
-.yr-deep-film-body {
+.yr-deep-feature-body {
   flex: 1;
   min-width: 0;
 }
@@ -1099,14 +1493,20 @@
 .yr-deep-film-title {
   display: inline-block;
   font-family: var(--serif);
-  font-size: 21px;
-  line-height: 1.15;
+  font-size: clamp(24px, 2.8vw, 34px);
+  line-height: 1.08;
   overflow-wrap: anywhere;
 }
 
+.yr-deep-feature-body .yr-film-meta {
+  margin-top: 6px;
+}
+
 .yr-deep-film-score {
+  display: inline-block;
+  margin-top: 12px;
   font-family: var(--mono);
-  font-size: 21px;
+  font-size: clamp(22px, 2.4vw, 30px);
   font-weight: 500;
   letter-spacing: -0.03em;
   color: var(--cyan-bright);
@@ -1115,10 +1515,9 @@
 .yr-mini-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 0;
   margin: 0;
-  padding: 12px 0 0;
-  border-top: 1px solid var(--line-faint);
+  padding: 0;
   list-style: none;
 }
 
@@ -1126,27 +1525,37 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  font-size: 13px;
+  gap: 14px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-faint);
+  font-size: 15px;
+}
+
+.yr-mini-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
 }
 
 .yr-mini-row a {
   min-width: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  line-height: 1.15;
 }
 
 .yr-mini-score {
   flex: 0 0 auto;
   font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-muted);
+  font-size: 14px;
+  color: var(--cyan-bright);
 }
 
 .yr-deep-facts {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 12px;
   margin: 0;
-  padding-top: 12px;
+  padding-top: 16px;
   border-top: 1px solid var(--line-faint);
 }
 
@@ -1159,139 +1568,246 @@
 }
 
 .yr-deep-facts dd {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   font-family: var(--mono);
-  font-size: 16px;
+  font-size: 18px;
   color: var(--ink-soft);
 }
 
 /* ── Лучший фильм без сердечка ───────────────────────────────── */
 
-.yr-noheart {
-  padding: 20px;
-  border: 1px solid var(--cyan-line);
-  border-radius: var(--r-md);
-  background: var(--surface);
+.yr-noheart-stage {
+  display: grid;
+  grid-template-columns: minmax(170px, 28%) minmax(0, 1fr);
+  gap: clamp(24px, 5vw, 72px);
+  align-items: center;
+  padding: clamp(30px, 5vw, 64px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
 }
 
-.yr-noheart--empty {
-  border-color: var(--line);
+.yr-noheart-poster .yr-poster--lg {
+  max-width: 280px;
 }
 
-.yr-noheart .yr-deep-film {
-  margin-top: 0;
-  padding-top: 0;
-  border-top: none;
+.yr-noheart-body {
+  min-width: 0;
+}
+
+.yr-noheart-title {
+  display: block;
+  font-family: var(--serif);
+  font-size: clamp(36px, 5vw, 68px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.yr-noheart-score {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 18px;
+  font-family: var(--mono);
+  font-size: clamp(38px, 5vw, 64px);
+  font-weight: 500;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  color: var(--cyan-bright);
+}
+
+.yr-noheart-score span {
+  font-size: 12px;
+  letter-spacing: 0;
+  color: var(--ink-faint);
 }
 
 .yr-noheart-note,
 .yr-noheart-lead {
-  margin: 12px 0 0;
-  font-size: 14px;
-  line-height: 1.6;
+  max-width: 52ch;
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.65;
   color: var(--ink-soft);
 }
 
+.yr-noheart-lead {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(26px, 3.6vw, 44px);
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.yr-noheart-empty {
+  padding: clamp(30px, 5vw, 60px) 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
 .yr-paradox {
-  margin: 16px 0 0;
-  padding-left: 14px;
+  max-width: 54ch;
+  margin: 20px 0 0;
+  padding-left: 16px;
   border-left: 2px solid var(--cyan-line);
-  font-size: 13px;
-  line-height: 1.55;
+  font-size: 14px;
+  line-height: 1.6;
   color: var(--cyan-bright);
 }
 
-/* ── После титров ────────────────────────────────────────────── */
+/* ── После титров: финальная сцена ───────────────────────────── */
 
-.yr-letter-section {
-  display: grid;
-  grid-template-columns: 240px minmax(0, 1fr);
-  gap: 28px;
-  align-items: start;
+.yr-letter-scene {
+  padding-bottom: clamp(30px, 6vh, 70px);
 }
 
-.yr-letter-word {
-  padding: 18px 18px 18px 20px;
-  border-left: 2px solid var(--azure-line);
-  background: var(--surface);
-  border-radius: 0 var(--r-sm) var(--r-sm) 0;
-}
-
-.yr-letter-word .yr-kicker {
-  margin-bottom: 10px;
+.yr-letter-head {
+  padding: clamp(38px, 7vh, 96px) 0 clamp(30px, 6vh, 78px);
+  border-top: 1px solid var(--line);
 }
 
 .yr-letter-word-value {
-  margin: 0;
+  margin: 14px 0 0;
   font-family: var(--serif);
-  font-size: 36px;
-  line-height: 1.08;
+  font-size: clamp(62px, 14vw, 188px);
+  line-height: 0.84;
+  letter-spacing: -0.03em;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
 .yr-letter-content {
-  min-width: 0;
-}
-
-.yr-letter-content .yr-kicker {
-  margin-bottom: 8px;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: clamp(20px, 4vh, 46px) 0;
 }
 
 .yr-letter-title {
-  margin-bottom: 18px;
+  margin: 0 0 26px;
+  font-family: var(--serif);
+  font-size: clamp(30px, 4.6vw, 56px);
+  font-weight: 400;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--ink);
 }
 
 .yr-letter-quote {
-  margin: 0 0 20px;
-  padding: 2px 0 2px 18px;
+  margin: 0 0 28px;
+  padding: 2px 0 2px 22px;
   border-left: 2px solid var(--azure-line);
   font-family: var(--serif);
-  font-size: 27px;
-  line-height: 1.25;
+  font-size: clamp(26px, 3.6vw, 46px);
+  line-height: 1.18;
   color: var(--ink);
   overflow-wrap: anywhere;
 }
 
+.yr-letter-rule {
+  display: block;
+  width: 64px;
+  height: 1px;
+  margin: 0 0 clamp(24px, 4vh, 38px);
+  background: var(--azure);
+}
+
 .yr-letter-body {
-  max-width: 68ch;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 3vh, 34px);
+}
+
+.yr-letter-line {
+  margin: 0;
   font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.8;
+  font-size: 16px;
+  line-height: 1.9;
   color: var(--ink-soft);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
+.yr-letter-line[data-reveal] {
+  transform: translate3d(0, 44px, 0);
+  transition:
+    opacity 1s var(--ease) var(--yr-delay, 0ms),
+    transform 1.15s var(--ease) var(--yr-delay, 0ms);
+}
+
+.yr-letter-line:first-child {
+  font-family: var(--serif);
+  font-size: clamp(25px, 3vw, 38px);
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.yr-letter-line:first-child::first-letter {
+  float: left;
+  margin: 0.04em 0.12em 0 0;
+  font-family: var(--serif);
+  font-size: 3.1em;
+  line-height: 0.78;
+  color: var(--cyan-bright);
+}
+
+.yr-letter-end {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding-top: clamp(34px, 6vh, 76px);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.yr-letter-end-line {
+  display: block;
+  width: 64px;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+/* ── Reduced motion ──────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .yr-bar-fill {
+    transform: none !important;
+    transition: none !important;
+  }
+
+  .yr-scroll-cue-line::after {
+    animation: none;
+  }
+
+  .yr-poster,
+  .yr-parallax {
+    transition: none !important;
+  }
+}
+
 /* ── Адаптив ─────────────────────────────────────────────────── */
 
 @media (max-width: 1024px) {
-  .yr-title {
-    font-size: 48px;
-  }
-
   .yr-numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .yr-number:nth-child(3) {
-    border-left: none;
+  .yr-taste-card {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   }
 
-  .yr-number:nth-child(n + 3) {
-    border-top: 1px solid var(--line-faint);
-  }
-
-  .yr-base-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .yr-card--era {
-    grid-column: 1 / -1;
-  }
-
-  .yr-letter-section {
-    grid-template-columns: 200px minmax(0, 1fr);
+  .yr-letter-content {
+    max-width: none;
   }
 }
 
@@ -1304,17 +1820,42 @@
     max-width: 360px;
   }
 
-  .yr-deep-grid {
+  .yr-film-stage {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .yr-film-poster-wrap {
+    position: static;
+    max-width: 260px;
+  }
+
+  .yr-film-body {
+    padding-top: 0;
+  }
+
+  .yr-taste-card {
+    position: static;
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .yr-deep-scene {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .yr-letter-section {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
+  .yr-deep-scene--reverse .yr-deep-copy,
+  .yr-deep-scene--reverse .yr-deep-feature {
+    order: initial;
   }
 
-  .yr-letter-word {
-    max-width: 340px;
+  .yr-noheart-stage {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .yr-noheart-poster {
+    max-width: 220px;
   }
 }
 
@@ -1323,44 +1864,35 @@
     font-size: 40px;
   }
 
-  .yr-section-title {
-    font-size: 30px;
-  }
-
   .yr-word-value {
-    font-size: 34px;
-  }
-
-  .yr-film-hero {
-    grid-template-columns: 130px minmax(0, 1fr);
-    gap: 20px;
-    padding: 18px;
-  }
-
-  .yr-poster--lg {
-    width: 130px;
-  }
-
-  .yr-film-hero-title {
     font-size: 30px;
-  }
-
-  .yr-base-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .yr-card--era {
-    grid-column: auto;
   }
 
   .yr-editor {
     padding: 20px;
   }
+
+  .yr-scene-num {
+    opacity: 0.7;
+  }
+
+  .yr-metric:nth-child(odd) {
+    padding-right: 18px;
+  }
+
+  .yr-metric:nth-child(even) {
+    padding-left: 18px;
+  }
 }
 
 @media (max-width: 620px) {
   .yr-page {
-    padding: 22px 18px 70px;
+    padding: 22px 18px 80px;
+  }
+
+  .yr-story-bar {
+    margin: 0 -18px;
+    padding: 0 18px;
   }
 
   .yr-hero-top {
@@ -1372,21 +1904,32 @@
     max-width: none;
   }
 
+  .yr-metrics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .yr-metric,
+  .yr-metric:nth-child(odd),
+  .yr-metric:nth-child(even) {
+    padding-right: 0;
+    padding-left: 0;
+    border-right: none;
+  }
+
   .yr-top-row {
-    grid-template-columns: 22px 44px minmax(0, 1fr) auto;
-    gap: 10px;
-    padding: 10px 12px;
+    grid-template-columns: clamp(40px, 10vw, 56px) 52px minmax(0, 1fr) auto;
+    gap: 12px;
   }
 
-  .yr-poster--sm {
-    width: 44px;
-  }
-
-  .yr-top-title {
-    font-size: 20px;
+  .yr-top-rank {
+    font-size: 38px;
   }
 
   .yr-top-sub {
+    display: none;
+  }
+
+  .yr-top-score .yr-grade {
     display: none;
   }
 
@@ -1402,78 +1945,122 @@
     flex-basis: 100%;
     max-width: none;
   }
+
+  .yr-open-meta {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .yr-open-meta span + span::before {
+    display: none;
+  }
 }
 
 @media (max-width: 480px) {
   .yr-page {
-    padding: 18px 16px 60px;
+    padding: 18px 16px 64px;
+  }
+
+  .yr-story-bar {
+    margin: 0 -16px;
+    padding: 0 16px;
   }
 
   .yr-title {
     font-size: 32px;
   }
 
-  .yr-section-title {
-    font-size: 26px;
-  }
-
   .yr-word-value {
-    font-size: 30px;
+    font-size: 28px;
   }
 
-  .yr-numbers {
-    grid-template-columns: minmax(0, 1fr);
+  .yr-open {
+    min-height: 70vh;
   }
 
-  .yr-number,
-  .yr-number:nth-child(n + 2) {
-    border-left: none;
-    border-top: 1px solid var(--line-faint);
+  .yr-open-inner {
+    padding-left: 14px;
   }
 
-  .yr-number:first-child {
-    border-top: none;
+  .yr-open-year {
+    font-size: clamp(92px, 27vw, 140px);
   }
 
-  .yr-number-value {
-    font-size: 30px;
+  .yr-scene-title {
+    font-size: 34px;
   }
 
-  .yr-film-hero {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: start;
+  .yr-scene-num {
+    font-size: 70px;
   }
 
-  .yr-poster--lg {
-    width: 140px;
+  .yr-metric-value {
+    font-size: 48px;
   }
 
-  .yr-film-hero-value {
-    font-size: 36px;
+  .yr-film-hero-title {
+    font-size: 38px;
   }
 
   .yr-top-row {
     grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 10px;
   }
 
-  .yr-top-rank {
+  .yr-top-row .yr-poster {
     display: none;
   }
 
-  .yr-card {
+  .yr-top-rank {
+    font-size: 32px;
+  }
+
+  .yr-top-title {
+    font-size: 22px;
+  }
+
+  .yr-top-value {
+    font-size: 24px;
+  }
+
+  .yr-taste-card {
+    padding: 18px;
+  }
+
+  .yr-deep-feature-inner {
     padding: 16px;
   }
 
-  .yr-deep-card {
-    padding: 16px;
+  .yr-deep-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .yr-noheart {
-    padding: 16px;
+  .yr-noheart-poster {
+    max-width: 180px;
+  }
+
+  .yr-letter-title {
+    font-size: 28px;
+  }
+
+  .yr-letter-quote {
+    font-size: 23px;
+  }
+
+  .yr-letter-line {
+    font-size: 15px;
+  }
+
+  .yr-letter-line:first-child {
+    font-size: 23px;
   }
 
   .yr-editor {
     padding: 16px;
+  }
+
+  .yr-drawer-summary {
+    padding: 14px 16px;
   }
 
   .yr-editor-actions {
@@ -1488,16 +2075,8 @@
     flex: 1;
   }
 
-  .yr-deep-facts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .yr-letter-quote {
-    font-size: 23px;
-  }
-
   .yr-bar-row {
-    grid-template-columns: minmax(0, 1fr) 44px auto;
-    gap: 8px;
+    grid-template-columns: minmax(0, 1fr) 64px auto;
+    gap: 10px;
   }
 }
